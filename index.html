@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dossiq</title>
+  <meta name="description" content="Dossiq — Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, tugas, dan pengumuman." />
+  <meta name="theme-color" content="#F5F5F7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Dossiq" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Dossiq" />
+  <meta property="og:description" content="Jadwal kuliah, kontak PJ, materi, tugas, dan pengumuman Angkatan 2025." />
+  <meta property="og:type" content="website" />
+
+  <!-- Font & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif']
+          },
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              card: '#FFFFFF',
+              ink: '#1D1D1F',
+              sub: '#6E6E73',
+              muted: '#86868B',
+              line: '#E5E5EA',
+              blue: '#007AFF',
+              blueHover: '#0066D6',
+              green: '#34C759',
+              orange: '#FF9500',
+              red: '#FF3B30'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
+      background-color: #F5F5F7;
+      color: #1D1D1F;
+      -webkit-font-smoothing: antialiased;
+    }
+    .apple-glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+    .apple-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
+    }
+    .apple-input {
+      background: #F5F5F7;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+    .apple-input:focus {
+      background: #FFFFFF;
+      border-color: #007AFF;
+      box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.15);
+      outline: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-apple-blue/15 selection:text-apple-blue">
+
+  <!-- TOAST (Apple Pill Style) -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-full bg-apple-ink/95 text-white text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 flex items-center gap-2 max-w-[90vw]">
+    <i id="toast-icon" class="ph-fill ph-check-circle text-apple-green text-base shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- HALAMAN LOGIN (Clean Apple Style)                     -->
+  <!-- ===================================================== -->
+  <section id="auth-view" class="min-h-screen flex flex-col justify-center items-center px-5 py-12 bg-apple-bg">
+    <div class="w-full max-w-[380px]">
+      <!-- Brand / Logo -->
+      <div class="text-center mb-8">
+        <!-- LOGO DOSSIQ: Nanti ganti div ini dengan <img src="logo.png" alt="Dossiq" class="w-16 h-16 mx-auto mb-4 rounded-[18px] object-contain" /> -->
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-[18px] bg-apple-ink text-white mb-4 shadow-md">
+          <span class="text-2xl font-bold tracking-tight">D</span>
+        </div>
+        <h1 class="text-[28px] font-semibold tracking-tight text-apple-ink">Dossiq</h1>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="apple-card rounded-[24px] p-6 sm:p-7">
+        <!-- Apple Segmented Control -->
+        <div class="grid grid-cols-2 rounded-[12px] bg-[#EFEFF4] p-1 mb-6">
+          <button id="tab-login" type="button" onclick="switchAuthTab('login')"
+            class="py-1.5 text-[13px] font-semibold rounded-[9px] bg-white text-apple-ink shadow-sm transition">
+            Masuk
+          </button>
+          <button id="tab-register" type="button" onclick="switchAuthTab('register')"
+            class="py-1.5 text-[13px] font-medium rounded-[9px] text-apple-sub hover:text-apple-ink transition">
+            Daftar
+          </button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-[12px] font-medium text-apple-sub mb-1.5">2 Digit NIM Terakhir</label>
+            <input id="auth-nim" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required
+              placeholder="Contoh: 74"
+              autocomplete="username"
+              class="apple-input w-full px-3.5 py-3 rounded-[12px] text-[15px] text-apple-ink placeholder:text-apple-muted/70 tracking-wider font-medium" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-medium text-apple-sub mb-1.5">Password</label>
+            <input id="auth-password" type="password" required minlength="6"
+              placeholder="Minimal 6 karakter"
+              autocomplete="current-password"
+              class="apple-input w-full px-3.5 py-3 rounded-[12px] text-[15px] text-apple-ink placeholder:text-apple-muted/70" />
+          </div>
+
+          <p id="auth-error" class="hidden text-[12px] text-apple-red bg-apple-red/[0.08] rounded-[12px] px-3.5 py-2.5 leading-snug"></p>
+
+          <button id="auth-submit-btn" type="submit"
+            class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover active:scale-[0.99] text-white font-semibold text-[15px] transition flex items-center justify-center gap-1.5 mt-2 disabled:opacity-60">
+            <span>Masuk</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- APLIKASI UTAMA (Apple Style)                          -->
+  <!-- ===================================================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col bg-apple-bg">
+
+    <!-- Top Navigation Bar (Frosted Glass) -->
+    <header class="sticky top-0 z-30 apple-glass border-b border-black/[0.06]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <!-- LOGO DOSSIQ MINI -->
+          <div class="w-8 h-8 rounded-[9px] bg-apple-ink text-white flex items-center justify-center shadow-sm">
+            <span class="text-sm font-bold tracking-tight">D</span>
+          </div>
+          <div class="leading-none">
+            <span class="font-semibold text-apple-ink text-[16px] tracking-tight">Dossiq</span>
+          </div>
+        </div>
+
+        <!-- Desktop Segmented Nav -->
+        <nav class="hidden md:flex items-center gap-0.5 bg-[#EFEFF4]/90 p-1 rounded-[12px]">
+          <button data-nav="pengumuman" onclick="navigate('pengumuman')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Pengumuman</button>
+          <button data-nav="matkul" onclick="navigate('matkul')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Matkul</button>
+          <button data-nav="materi" onclick="navigate('materi')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Materi</button>
+          <button data-nav="tugas" onclick="navigate('tugas')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Tugas</button>
+          <button data-nav="mahasiswa" onclick="navigate('mahasiswa')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Angkatan 25</button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2">
+          <span id="user-pill" class="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-apple-sub bg-black/[0.04] px-2.5 py-1 rounded-full"></span>
+          <span id="admin-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-apple-ink text-white">
+            Admin
+          </span>
+          <button onclick="handleLogout()" title="Keluar" class="w-8 h-8 rounded-full flex items-center justify-center text-apple-sub hover:text-apple-red hover:bg-apple-red/10 transition">
+            <i class="ph ph-sign-out text-[18px]"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 safe-pb md:pb-14">
+
+      <!-- SECTION: PENGUMUMAN -->
+      <section id="sec-pengumuman" class="app-section space-y-5">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Pengumuman</h2>
+            <p class="text-[13px] text-apple-sub mt-0.5">Info terbaru & ulang tahun hari ini</p>
+          </div>
+          <button onclick="openModal('pengumuman')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-plus text-xs"></i> Tambah
+          </button>
+        </div>
+
+        <!-- Auto Birthday Banner -->
+        <div id="birthday-container" class="hidden space-y-2.5"></div>
+
+        <!-- List Pengumuman -->
+        <div id="list-pengumuman" class="space-y-3"></div>
+      </section>
+
+      <!-- SECTION: MATA KULIAH & PJ -->
+      <section id="sec-matkul" class="app-section hidden space-y-5">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Mata Kuliah</h2>
+            <p class="text-[13px] text-apple-sub mt-0.5">Jadwal, dosen pengampu & kontak PJ</p>
+          </div>
+          <button onclick="openModal('matkul')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-plus text-xs"></i> Tambah
+          </button>
+        </div>
+        <div id="list-matkul" class="grid sm:grid-cols-2 gap-3.5"></div>
+      </section>
+
+      <!-- SECTION: MATERI -->
+      <section id="sec-materi" class="app-section hidden space-y-5">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Materi</h2>
+            <p class="text-[13px] text-apple-sub mt-0.5">Baca atau unduh materi kuliah</p>
+          </div>
+          <button onclick="openModal('materi')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-plus text-xs"></i> Tambah
+          </button>
+        </div>
+
+        <div>
+          <select id="filter-materi-matkul" onchange="renderMateri()"
+            class="w-full sm:w-72 px-3.5 py-2.5 rounded-[12px] bg-white border border-black/[0.08] text-[14px] text-apple-ink outline-none focus:border-apple-blue">
+            <option value="all">Semua Mata Kuliah</option>
+          </select>
+        </div>
+
+        <div id="list-materi" class="space-y-2.5"></div>
+      </section>
+
+      <!-- SECTION: TUGAS -->
+      <section id="sec-tugas" class="app-section hidden space-y-5">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Tugas</h2>
+            <p class="text-[13px] text-apple-sub mt-0.5">Status pengerjaan & pengumpul tugas kelompok</p>
+          </div>
+          <button onclick="openModal('tugas')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-plus text-xs"></i> Tambah
+          </button>
+        </div>
+
+        <div class="inline-flex bg-[#EFEFF4] p-1 rounded-[12px]">
+          <button onclick="setTugasFilter('all')" data-tfilter="all" class="tfilter-btn px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold bg-white text-apple-ink shadow-sm transition">Semua</button>
+          <button onclick="setTugasFilter('belum')" data-tfilter="belum" class="tfilter-btn px-3.5 py-1.5 rounded-[9px] text-[12px] font-medium text-apple-sub transition">Belum</button>
+          <button onclick="setTugasFilter('sudah')" data-tfilter="sudah" class="tfilter-btn px-3.5 py-1.5 rounded-[9px] text-[12px] font-medium text-apple-sub transition">Selesai</button>
+        </div>
+
+        <div id="list-tugas" class="space-y-3"></div>
+      </section>
+
+      <!-- SECTION: ANGKATAN 2025 -->
+      <section id="sec-mahasiswa" class="app-section hidden space-y-5">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Angkatan 2025</h2>
+            <p id="mahasiswa-count" class="text-[13px] text-apple-sub mt-0.5">Memuat daftar...</p>
+          </div>
+          <button onclick="openModal('mahasiswa')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-plus text-xs"></i> Tambah
+          </button>
+        </div>
+
+        <!-- Apple Search Field -->
+        <div class="relative">
+          <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-apple-muted text-[16px]"></i>
+          <input id="search-mahasiswa" oninput="renderMahasiswa()" type="text" placeholder="Cari nama atau NIM..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-[12px] bg-[#E5E5EA]/70 focus:bg-white border border-transparent focus:border-apple-blue text-[14px] text-apple-ink placeholder:text-apple-muted outline-none transition" />
+        </div>
+
+        <div id="list-mahasiswa" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+    </main>
+
+    <!-- iOS Tab Bar (Mobile Only) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 apple-glass border-t border-black/[0.08] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-5 gap-0.5">
+        <button data-nav="pengumuman" onclick="navigate('pengumuman')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-megaphone text-[22px] mb-0.5"></i> Info
+        </button>
+        <button data-nav="matkul" onclick="navigate('matkul')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-calendar-blank text-[22px] mb-0.5"></i> Matkul
+        </button>
+        <button data-nav="materi" onclick="navigate('materi')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-book-open text-[22px] mb-0.5"></i> Materi
+        </button>
+        <button data-nav="tugas" onclick="navigate('tugas')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-check-circle text-[22px] mb-0.5"></i> Tugas
+        </button>
+        <button data-nav="mahasiswa" onclick="navigate('mahasiswa')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-users text-[22px] mb-0.5"></i> A25
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL ADMIN (Apple Sheet Style)                       -->
+  <!-- ===================================================== -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-black/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-black/[0.06]">
+        <h3 id="modal-title" class="font-semibold text-[16px] text-apple-ink">Tambah Data</h3>
+        <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-[#EFEFF4] text-apple-sub hover:text-apple-ink flex items-center justify-center transition">
+          <i class="ph-bold ph-x text-xs"></i>
+        </button>
+      </div>
+      <form id="modal-form" onsubmit="handleModalSubmit(event)" class="p-5 overflow-y-auto space-y-4"></form>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    // 1. KONFIGURASI SUPABASE DOSSIQ (PROJECT BARU)
+    // =====================================================
+    const SUPABASE_URL = 'https://kfozbyzzevtxsarwjjee.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_fcPg1GHggL1GlyjCJstzEA_wyRdKGye';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 76 kode 2-digit NIM terakhir yang sah (Angkatan 2025)
+    const VALID_NIMS = [
+      '01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19',
+      '21','22','23','24','25','26','27','28','29','30','31','32','33','34','36','37','38','39','40',
+      '42','43','44','45','46','47','48','49','51','52','54','55','56','57','58','59','60','61','62',
+      '63','64','65','66','67','68','69','70','71','72','73','74','75','76','77','78','79','80','81'
+    ];
+
+    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+    // State
+    let authMode = 'login';
+    let currentUser = null;
+    let isAdmin = false;
+    let currentSection = 'pengumuman';
+    let tugasFilter = 'all';
+    let modalType = null;
+
+    let dataMatkul = [];
+    let dataMateri = [];
+    let dataTugas = [];
+    let dataProgres = [];
+    let dataPengumuman = [];
+    let dataMahasiswa = [];
+
+    // =====================================================
+    // 2. UTILITAS
+    // =====================================================
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.className = isError
+        ? 'ph-fill ph-warning-circle text-apple-red text-base shrink-0'
+        : 'ph-fill ph-check-circle text-apple-green text-base shrink-0';
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function formatWaLink(phone) {
+      if (!phone) return null;
+      let clean = phone.replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      return `https://wa.me/${clean}`;
+    }
+
+    function formatTanggal(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatDeadline(iso) {
+      if (!iso) return 'Tanpa deadline';
+      const d = new Date(iso);
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatBirthdayReadable(mmdd) {
+      if (!mmdd || !mmdd.includes('-')) return mmdd || '';
+      const [m, d] = mmdd.split('-').map(Number);
+      if (!m || !d || m < 1 || m > 12) return mmdd;
+      return `${d} ${MONTH_NAMES[m - 1]}`;
+    }
+
+    function getTodayMMDD() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${mm}-${dd}`;
+    }
+
+    // =====================================================
+    // 3. AUTHENTICATION (2 DIGIT NIM TERAKHIR + PASSWORD)
+    // =====================================================
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const loginBtn = document.getElementById('tab-login');
+      const regBtn = document.getElementById('tab-register');
+      const submitText = document.getElementById('auth-submit-btn').querySelector('span');
+      document.getElementById('auth-error').classList.add('hidden');
+
+      if (mode === 'login') {
+        loginBtn.className = 'py-1.5 text-[13px] font-semibold rounded-[9px] bg-white text-apple-ink shadow-sm transition';
+        regBtn.className = 'py-1.5 text-[13px] font-medium rounded-[9px] text-apple-sub hover:text-apple-ink transition';
+        submitText.textContent = 'Masuk';
+      } else {
+        regBtn.className = 'py-1.5 text-[13px] font-semibold rounded-[9px] bg-white text-apple-ink shadow-sm transition';
+        loginBtn.className = 'py-1.5 text-[13px] font-medium rounded-[9px] text-apple-sub hover:text-apple-ink transition';
+        submitText.textContent = 'Daftar';
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const rawNim = document.getElementById('auth-nim').value.replace(/\D/g, '');
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      const btn = document.getElementById('auth-submit-btn');
+
+      errBox.classList.add('hidden');
+
+      if (!rawNim || rawNim.length > 2) {
+        errBox.textContent = 'Masukkan 2 digit terakhir NIM kamu (contoh: 01 atau 74).';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const nim2 = rawNim.padStart(2, '0');
+      if (!VALID_NIMS.includes(nim2)) {
+        errBox.textContent = `NIM akhiran "${nim2}" tidak terdaftar di Angkatan 2025.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const email = `${nim2}@dossiq.app`;
+      btn.disabled = true;
+
+      try {
+        if (authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw new Error('NIM atau password salah. Jika belum pernah membuat password, pilih tab Daftar dulu.');
+          currentUser = data.user;
+          await enterApp();
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) {
+            if (error.message.toLowerCase().includes('already registered')) {
+              throw new Error(`NIM akhiran ${nim2} sudah terdaftar. Silakan masuk di tab Masuk.`);
+            }
+            throw error;
+          }
+          if (data.session) {
+            currentUser = data.user;
+            showToast('Akun berhasil dibuat!');
+            await enterApp();
+          } else {
+            errBox.textContent = 'Matikan "Confirm email" di pengaturan Supabase Auth agar bisa langsung masuk.';
+            errBox.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        errBox.textContent = err.message || 'Terjadi kesalahan. Coba lagi.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      currentUser = null;
+      isAdmin = false;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      document.getElementById('auth-password').value = '';
+      showToast('Berhasil keluar');
+    }
+
+    // =====================================================
+    // 4. LOAD DATA & ENTER APP
+    // =====================================================
+    async function enterApp() {
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      navigate(currentSection);
+      await loadAllData();
+    }
+
+    async function loadAllData() {
+      const [mhsRes, mkRes, matRes, tgsRes, prgRes, pgmRes] = await Promise.all([
+        sb.from('mahasiswa').select('*').order('nim', { ascending: true }),
+        sb.from('mata_kuliah').select('*').order('nama_matkul', { ascending: true }),
+        sb.from('materi').select('*').order('pertemuan', { ascending: true }),
+        sb.from('tugas').select('*').order('deadline', { ascending: true }),
+        sb.from('progres_tugas').select('*').eq('user_id', currentUser.id),
+        sb.from('pengumuman').select('*').order('created_at', { ascending: false })
+      ]);
+
+      dataMahasiswa = mhsRes.data || [];
+      dataMatkul = mkRes.data || [];
+      dataMateri = matRes.data || [];
+      dataTugas = tgsRes.data || [];
+      dataProgres = prgRes.data || [];
+      dataPengumuman = pgmRes.data || [];
+
+      const me = dataMahasiswa.find(m => m.email && currentUser.email && m.email.toLowerCase() === currentUser.email.toLowerCase());
+      isAdmin = Boolean(me && me.is_admin);
+
+      const userPill = document.getElementById('user-pill');
+      if (me) {
+        const firstName = me.nama.split(' ')[0];
+        userPill.textContent = `${firstName} · ${me.nim.slice(-2)}`;
+        userPill.classList.remove('hidden');
+      } else {
+        userPill.classList.add('hidden');
+      }
+
+      document.getElementById('admin-badge').classList.toggle('hidden', !isAdmin);
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+
+      populateMatkulFilter();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderPengumuman();
+      renderMatkul();
+      renderMateri();
+      renderTugas();
+      renderMahasiswa();
+    }
+
+    // =====================================================
+    // 5. NAVIGASI
+    // =====================================================
+    function navigate(sec) {
+      currentSection = sec;
+      document.querySelectorAll('.app-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`sec-${sec}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === sec;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-semibold bg-white text-apple-ink shadow-sm transition'
+          : 'nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium text-apple-sub hover:text-apple-ink transition';
+      });
+
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.nav === sec;
+        btn.className = active
+          ? 'mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-semibold text-apple-blue transition'
+          : 'mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium text-apple-muted transition';
+      });
+    }
+
+    // =====================================================
+    // 6. ADMIN HAPUS DATA
+    // =====================================================
+    async function deleteItem(table, id, label) {
+      if (!isAdmin) return;
+      if (!confirm(`Hapus "${label}"?`)) return;
+      const { error } = await sb.from(table).delete().eq('id', id);
+      if (error) return showToast('Gagal menghapus: ' + error.message, true);
+      showToast('Data dihapus');
+      await loadAllData();
+    }
+
+    // =====================================================
+    // 7. RENDER: PENGUMUMAN & ULANG TAHUN OTOMATIS
+    // =====================================================
+    function renderPengumuman() {
+      const today = getTodayMMDD();
+      const birthdayPeople = dataMahasiswa.filter(m => (m.tanggal_lahir || '').trim() === today);
+      const bdayBox = document.getElementById('birthday-container');
+
+      if (birthdayPeople.length > 0) {
+        bdayBox.classList.remove('hidden');
+        bdayBox.innerHTML = birthdayPeople.map(p => `
+          <div class="rounded-[20px] p-4 bg-gradient-to-r from-[#FF9500] to-[#FF3B30] text-white shadow-sm flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xl">🎉</div>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-white/85">Ulang Tahun Hari Ini</div>
+              <div class="text-[16px] font-semibold leading-snug">Selamat Ulang Tahun, ${escapeHtml(p.nama)}!</div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        bdayBox.classList.add('hidden');
+        bdayBox.innerHTML = '';
+      }
+
+      const list = document.getElementById('list-pengumuman');
+      if (dataPengumuman.length === 0) {
+        list.innerHTML = `<div class="apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada pengumuman.</div>`;
+        return;
+      }
+
+      list.innerHTML = dataPengumuman.map(p => {
+        const mk = dataMatkul.find(m => m.id === p.matkul_id);
+        return `
+          <article class="apple-card rounded-[20px] p-5 ${p.penting ? 'border-apple-red/30' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${p.penting ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-apple-red/10 text-apple-red">Penting</span>` : ''}
+                ${mk ? `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue">${escapeHtml(mk.nama_matkul)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[12px] text-apple-muted">${formatTanggal(p.created_at)}</span>
+                ${isAdmin ? `<button onclick="deleteItem('pengumuman', ${p.id}, '${escapeHtml(p.judul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+              </div>
+            </div>
+            <h3 class="font-semibold text-apple-ink mt-2.5 text-[16px] tracking-tight">${escapeHtml(p.judul)}</h3>
+            <p class="text-[14px] text-apple-sub mt-1 whitespace-pre-line leading-relaxed">${escapeHtml(p.isi)}</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // 8. RENDER: MATA KULIAH & PJ
+    // =====================================================
+    function renderMatkul() {
+      const list = document.getElementById('list-matkul');
+      if (dataMatkul.length === 0) {
+        list.innerHTML = `<div class="sm:col-span-2 apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada data mata kuliah.</div>`;
+        return;
+      }
+
+      list.innerHTML = dataMatkul.map(m => {
+        const wa = formatWaLink(m.no_telp_pj);
+        return `
+          <div class="apple-card rounded-[20px] p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold text-apple-ink text-[16px] tracking-tight">${escapeHtml(m.nama_matkul)}</h3>
+                ${isAdmin ? `<button onclick="deleteItem('mata_kuliah', ${m.id}, '${escapeHtml(m.nama_matkul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+              </div>
+              <p class="text-[13px] text-apple-sub mt-1 flex items-center gap-1.5">
+                <i class="ph ph-user text-apple-muted"></i>
+                ${escapeHtml(m.nama_dosen)}
+              </p>
+              <div class="flex flex-wrap gap-1.5 mt-3 text-[12px] text-apple-ink">
+                ${m.hari ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.hari)}</span>` : ''}
+                ${m.jam ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.jam)}</span>` : ''}
+                ${m.ruang ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.ruang)}</span>` : ''}
+              </div>
+            </div>
+            ${m.nama_pj ? `
+              <div class="pt-3.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
+                <div class="text-[12px]">
+                  <div class="text-apple-muted">PJ Mata Kuliah</div>
+                  <div class="font-semibold text-apple-ink mt-0.5">${escapeHtml(m.nama_pj)}</div>
+                </div>
+                ${wa ? `
+                  <a href="${wa}" target="_blank" rel="noopener"
+                    class="px-3.5 py-1.5 rounded-full bg-apple-green/[0.12] hover:bg-apple-green/20 text-[#248A3D] text-[12px] font-semibold flex items-center gap-1.5 transition shrink-0">
+                    <i class="ph-fill ph-whatsapp-logo text-sm"></i> Chat PJ
+                  </a>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // 9. RENDER: MATERI
+    // =====================================================
+    function populateMatkulFilter() {
+      const sel = document.getElementById('filter-materi-matkul');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="all">Semua Mata Kuliah</option>` +
+        dataMatkul.map(m => `<option value="${m.id}">${escapeHtml(m.nama_matkul)}</option>`).join('');
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderMateri() {
+      const filter = document.getElementById('filter-materi-matkul').value;
+      const items = filter === 'all' ? dataMateri : dataMateri.filter(m => String(m.matkul_id) === filter);
+      const list = document.getElementById('list-materi');
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada materi untuk pilihan ini.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => {
+        const mk = dataMatkul.find(m => m.id === item.matkul_id);
+        return `
+          <div class="apple-card rounded-[18px] p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${item.pertemuan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-ink text-white">P${item.pertemuan}</span>` : ''}
+                ${mk ? `<span class="text-[12px] font-medium text-apple-blue">${escapeHtml(mk.nama_matkul)}</span>` : ''}
+              </div>
+              <h3 class="font-semibold text-apple-ink text-[15px] mt-1">${escapeHtml(item.judul)}</h3>
+              ${item.deskripsi ? `<p class="text-[13px] text-apple-sub mt-0.5">${escapeHtml(item.deskripsi)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${item.link_baca ? `
+                <a href="${escapeHtml(item.link_baca)}" target="_blank" rel="noopener"
+                  class="px-3.5 py-2 rounded-full bg-apple-blue/10 hover:bg-apple-blue/[0.18] text-apple-blue text-[12px] font-semibold flex items-center gap-1.5 transition">
+                  <i class="ph ph-book-open"></i> Baca
+                </a>
+              ` : ''}
+              ${item.link_download ? `
+                <a href="${escapeHtml(item.link_download)}" target="_blank" rel="noopener"
+                  class="px-3.5 py-2 rounded-full bg-apple-ink hover:bg-black text-white text-[12px] font-semibold flex items-center gap-1.5 transition">
+                  <i class="ph ph-download-simple"></i> Download
+                </a>
+              ` : ''}
+              ${isAdmin ? `<button onclick="deleteItem('materi', ${item.id}, '${escapeHtml(item.judul).replace(/'/g, "\\'")}')" title="Hapus" class="p-2 text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[16px]"></i></button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // 10. RENDER & TOGGLE: TUGAS
+    // =====================================================
+    function setTugasFilter(f) {
+      tugasFilter = f;
+      document.querySelectorAll('.tfilter-btn').forEach(btn => {
+        btn.className = btn.dataset.tfilter === f
+          ? 'tfilter-btn px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold bg-white text-apple-ink shadow-sm transition'
+          : 'tfilter-btn px-3.5 py-1.5 rounded-[9px] text-[12px] font-medium text-apple-sub transition';
+      });
+      renderTugas();
+    }
+
+    function renderTugas() {
+      const list = document.getElementById('list-tugas');
+      let items = dataTugas.map(t => {
+        const prg = dataProgres.find(p => p.tugas_id === t.id);
+        return { ...t, done: Boolean(prg && prg.sudah_dikerjakan), pengumpul: prg?.nama_pengumpul || '' };
+      });
+
+      if (tugasFilter === 'belum') items = items.filter(t => !t.done);
+      if (tugasFilter === 'sudah') items = items.filter(t => t.done);
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Tidak ada tugas di kategori ini.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(t => {
+        const mk = dataMatkul.find(m => m.id === t.matkul_id);
+        const isKelompok = t.tipe === 'kelompok';
+        return `
+          <div class="apple-card rounded-[20px] p-4 sm:p-5 transition ${t.done ? 'opacity-80' : ''}">
+            <div class="flex items-start gap-3.5">
+              <button onclick="toggleTugas(${t.id}, ${!t.done})"
+                class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${t.done ? 'bg-apple-blue border-apple-blue text-white' : 'border-[#C7C7CC] hover:border-apple-blue'}">
+                ${t.done ? `<i class="ph-bold ph-check text-xs"></i>` : ''}
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isKelompok ? 'bg-apple-orange/[0.12] text-[#C96B00]' : 'bg-apple-blue/10 text-apple-blue'}">
+                      ${isKelompok ? 'Kelompok' : 'Individu'}
+                    </span>
+                    ${mk ? `<span class="text-[12px] font-medium text-apple-sub">${escapeHtml(mk.nama_matkul)}</span>` : ''}
+                  </div>
+                  ${isAdmin ? `<button onclick="deleteItem('tugas', ${t.id}, '${escapeHtml(t.judul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+                </div>
+                <h3 class="font-semibold text-[15px] mt-1.5 ${t.done ? 'line-through text-apple-muted' : 'text-apple-ink'}">
+                  ${escapeHtml(t.judul)}
+                </h3>
+                ${t.deskripsi ? `<p class="text-[13px] text-apple-sub mt-0.5">${escapeHtml(t.deskripsi)}</p>` : ''}
+                <div class="text-[12px] text-apple-muted mt-2 flex items-center gap-1">
+                  <i class="ph ph-clock"></i> ${formatDeadline(t.deadline)}
+                </div>
+
+                ${isKelompok ? `
+                  <div class="mt-3.5 pt-3 border-t border-black/[0.06] flex flex-col sm:flex-row gap-2">
+                    <input id="pengumpul-${t.id}" type="text" value="${escapeHtml(t.pengumpul)}"
+                      placeholder="Siapa yang mengumpulkan?"
+                      class="apple-input flex-1 px-3 py-2 rounded-[10px] text-[13px] text-apple-ink placeholder:text-apple-muted" />
+                    <button onclick="savePengumpul(${t.id})"
+                      class="px-4 py-2 rounded-[10px] bg-apple-blue hover:bg-apple-blueHover text-white text-[12px] font-semibold transition shrink-0">
+                      Simpan
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleTugas(tugasId, newStatus) {
+      const existing = dataProgres.find(p => p.tugas_id === tugasId);
+      const payload = {
+        tugas_id: tugasId,
+        user_id: currentUser.id,
+        sudah_dikerjakan: newStatus,
+        nama_pengumpul: existing?.nama_pengumpul || null,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await sb.from('progres_tugas').upsert(payload, { onConflict: 'tugas_id,user_id' });
+      if (error) return showToast('Gagal menyimpan status', true);
+
+      if (existing) existing.sudah_dikerjakan = newStatus;
+      else dataProgres.push(payload);
+
+      renderTugas();
+      showToast(newStatus ? 'Ditandai selesai' : 'Ditandai belum selesai');
+    }
+
+    async function savePengumpul(tugasId) {
+      const val = document.getElementById(`pengumpul-${tugasId}`).value.trim();
+      const existing = dataProgres.find(p => p.tugas_id === tugasId);
+      const payload = {
+        tugas_id: tugasId,
+        user_id: currentUser.id,
+        sudah_dikerjakan: existing ? existing.sudah_dikerjakan : true,
+        nama_pengumpul: val || null,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await sb.from('progres_tugas').upsert(payload, { onConflict: 'tugas_id,user_id' });
+      if (error) return showToast('Gagal menyimpan', true);
+
+      if (existing) {
+        existing.nama_pengumpul = val;
+        existing.sudah_dikerjakan = payload.sudah_dikerjakan;
+      } else {
+        dataProgres.push(payload);
+      }
+      renderTugas();
+      showToast('Nama pengumpul disimpan');
+    }
+
+    // =====================================================
+    // 11. RENDER: MAHASISWA ANGKATAN 2025
+    // =====================================================
+    function renderMahasiswa() {
+      const q = document.getElementById('search-mahasiswa').value.trim().toLowerCase();
+      const items = dataMahasiswa.filter(m =>
+        (m.nama || '').toLowerCase().includes(q) || (m.nim || '').toLowerCase().includes(q)
+      );
+
+      document.getElementById('mahasiswa-count').textContent = `${dataMahasiswa.length} mahasiswa`;
+      const list = document.getElementById('list-mahasiswa');
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Tidak ditemukan.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(m => {
+        const wa = formatWaLink(m.no_wa);
+        const initials = (m.nama || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+        return `
+          <div class="apple-card rounded-[18px] p-3.5 flex items-center gap-3">
+            ${m.foto_url
+              ? `<img src="${escapeHtml(m.foto_url)}" alt="${escapeHtml(m.nama)}" class="w-11 h-11 rounded-full object-cover shrink-0 border border-black/[0.06]" />`
+              : `<div class="w-11 h-11 rounded-full bg-[#EFEFF4] text-apple-ink font-semibold text-[13px] flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-apple-ink text-[14px] truncate">${escapeHtml(m.nama)}</div>
+              <div class="text-[12px] text-apple-sub truncate">${escapeHtml(m.nim || '-')}</div>
+              ${m.tanggal_lahir ? `<div class="text-[11px] text-apple-muted mt-0.5 flex items-center gap-1"><i class="ph ph-cake"></i> ${escapeHtml(formatBirthdayReadable(m.tanggal_lahir))}</div>` : ''}
+            </div>
+            ${wa ? `
+              <a href="${wa}" target="_blank" rel="noopener" title="Chat WA"
+                class="w-9 h-9 rounded-full bg-apple-green/[0.12] hover:bg-apple-green/20 text-[#248A3D] flex items-center justify-center transition shrink-0">
+                <i class="ph-fill ph-whatsapp-logo text-[18px]"></i>
+              </a>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // 12. MODAL ADMIN (Tambah Data)
+    // =====================================================
+    function matkulOptionsHtml(allowEmpty = false) {
+      return (allowEmpty ? `<option value="">Umum / Tanpa Matkul</option>` : '') +
+        dataMatkul.map(m => `<option value="${m.id}">${escapeHtml(m.nama_matkul)}</option>`).join('');
+    }
+
+    function openModal(type) {
+      modalType = type;
+      const title = document.getElementById('modal-title');
+      const form = document.getElementById('modal-form');
+
+      if (type === 'pengumuman') {
+        title.textContent = 'Tambah Pengumuman';
+        form.innerHTML = `
+          <div><label class="text-[12px] font-medium text-apple-sub">Judul</label><input name="judul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Mata Kuliah (Opsional)</label><select name="matkul_id" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]">${matkulOptionsHtml(true)}</select></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Isi Pengumuman</label><textarea name="isi" required rows="3" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]"></textarea></div>
+          <label class="flex items-center gap-2 text-[14px] text-apple-ink"><input type="checkbox" name="penting" class="rounded accent-apple-blue" /> Tandai sebagai Penting</label>
+          <button type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">Simpan</button>
+        `;
+      } else if (type === 'matkul') {
+        title.textContent = 'Tambah Mata Kuliah';
+        form.innerHTML = `
+          <div><label class="text-[12px] font-medium text-apple-sub">Nama Mata Kuliah</label><input name="nama_matkul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Nama Dosen</label><input name="nama_dosen" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">Hari</label><input name="hari" placeholder="Senin" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div><label class="text-[12px] font-medium text-apple-sub">Jam</label><input name="jam" placeholder="08.00" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div><label class="text-[12px] font-medium text-apple-sub">Ruang</label><input name="ruang" placeholder="R. 201" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">Nama PJ</label><input name="nama_pj" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div><label class="text-[12px] font-medium text-apple-sub">No. Telp PJ</label><input name="no_telp_pj" placeholder="0812..." class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">Simpan</button>
+        `;
+      } else if (type === 'materi') {
+        title.textContent = 'Tambah Materi';
+        form.innerHTML = `
+          <div><label class="text-[12px] font-medium text-apple-sub">Mata Kuliah</label><select name="matkul_id" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]">${matkulOptionsHtml(false)}</select></div>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">Pert.</label><input name="pertemuan" type="number" min="1" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div class="col-span-3"><label class="text-[12px] font-medium text-apple-sub">Judul Materi</label><input name="judul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Deskripsi Singkat</label><input name="deskripsi" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Link Baca (Google Drive)</label><input name="link_baca" type="url" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Link Download</label><input name="link_download" type="url" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <button type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">Simpan</button>
+        `;
+      } else if (type === 'tugas') {
+        title.textContent = 'Tambah Tugas';
+        form.innerHTML = `
+          <div><label class="text-[12px] font-medium text-apple-sub">Mata Kuliah</label><select name="matkul_id" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]">${matkulOptionsHtml(false)}</select></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Judul Tugas</label><input name="judul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div><label class="text-[12px] font-medium text-apple-sub">Deskripsi</label><textarea name="deskripsi" rows="2" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]"></textarea></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">Tipe</label><select name="tipe" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]"><option value="individu">Individu</option><option value="kelompok">Kelompok</option></select></div>
+            <div><label class="text-[12px] font-medium text-apple-sub">Deadline</label><input name="deadline" type="datetime-local" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">Simpan</button>
+        `;
+      } else if (type === 'mahasiswa') {
+        title.textContent = 'Tambah Mahasiswa';
+        form.innerHTML = `
+          <div><label class="text-[12px] font-medium text-apple-sub">Nama Lengkap</label><input name="nama" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">NIM</label><input name="nim" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div><label class="text-[12px] font-medium text-apple-sub">Tgl Lahir (MM-DD)</label><input name="tanggal_lahir" placeholder="03-01" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
+          <div><label class="text-[12px] font-medium text-apple-sub">No. WhatsApp (Opsional)</label><input name="no_wa" placeholder="0812..." class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <button type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">Simpan</button>
+        `;
+      }
+
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    async function handleModalSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = Object.fromEntries(fd.entries());
+
+      if (modalType === 'pengumuman') {
+        obj.matkul_id = obj.matkul_id ? Number(obj.matkul_id) : null;
+        obj.penting = fd.get('penting') === 'on';
+      } else if (modalType === 'materi') {
+        obj.matkul_id = Number(obj.matkul_id);
+        obj.pertemuan = obj.pertemuan ? Number(obj.pertemuan) : null;
+      } else if (modalType === 'tugas') {
+        obj.matkul_id = Number(obj.matkul_id);
+        obj.deadline = obj.deadline ? new Date(obj.deadline).toISOString() : null;
+      } else if (modalType === 'mahasiswa') {
+        obj.nim = obj.nim || null;
+        obj.email = obj.nim ? `${obj.nim.slice(-2)}@dossiq.app` : null;
+      }
+
+      const tableMap = {
+        pengumuman: 'pengumuman',
+        matkul: 'mata_kuliah',
+        materi: 'materi',
+        tugas: 'tugas',
+        mahasiswa: 'mahasiswa'
+      };
+
+      const { error } = await sb.from(tableMap[modalType]).insert([obj]);
+      if (error) return showToast('Gagal menyimpan: ' + error.message, true);
+
+      closeModal();
+      showToast('Berhasil ditambahkan');
+      await loadAllData();
+    }
+
+    // =====================================================
+    // 13. INIT
+    // =====================================================
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        currentUser = session.user;
+        await enterApp();
+      }
+    })();
+  </script>
+</body>
+</html>
