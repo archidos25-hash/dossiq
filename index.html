@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Dossiq</title>
-  <meta name="description" content="Dossiq — Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, tugas, dan pengumuman." />
+  <meta name="description" content="Dossiq — Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman." />
   <meta name="theme-color" content="#F5F5F7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -12,7 +12,7 @@
 
   <!-- Open Graph -->
   <meta property="og:title" content="Dossiq" />
-  <meta property="og:description" content="Jadwal kuliah, kontak PJ, materi, tugas, dan pengumuman Angkatan 2025." />
+  <meta property="og:description" content="Jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman Angkatan 2025." />
   <meta property="og:type" content="website" />
 
   <!-- Font & Icons -->
@@ -84,6 +84,29 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+    /* AI Markdown Typography */
+    .ai-prose p { margin-bottom: 0.6rem; line-height: 1.6; }
+    .ai-prose p:last-child { margin-bottom: 0; }
+    .ai-prose ul, .ai-prose ol { margin: 0.45rem 0 0.65rem 1.25rem; }
+    .ai-prose ul { list-style-type: disc; }
+    .ai-prose ol { list-style-type: decimal; }
+    .ai-prose li { margin-bottom: 0.25rem; line-height: 1.55; }
+    .ai-prose strong { font-weight: 600; color: #1D1D1F; }
+    .ai-prose code {
+      background: rgba(0, 0, 0, 0.06);
+      padding: 0.1rem 0.35rem;
+      border-radius: 6px;
+      font-size: 0.85em;
+    }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+    .typing-dot { animation: dotPulse 1.3s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
   </style>
 </head>
 <body class="min-h-screen selection:bg-apple-blue/15 selection:text-apple-blue">
@@ -170,11 +193,14 @@
 
         <!-- Desktop Segmented Nav -->
         <nav class="hidden md:flex items-center gap-0.5 bg-[#EFEFF4]/90 p-1 rounded-[12px]">
-          <button data-nav="pengumuman" onclick="navigate('pengumuman')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Pengumuman</button>
-          <button data-nav="matkul" onclick="navigate('matkul')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Matkul</button>
-          <button data-nav="materi" onclick="navigate('materi')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Materi</button>
-          <button data-nav="tugas" onclick="navigate('tugas')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Tugas</button>
-          <button data-nav="mahasiswa" onclick="navigate('mahasiswa')" class="nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition">Angkatan 25</button>
+          <button data-nav="pengumuman" onclick="navigate('pengumuman')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition">Pengumuman</button>
+          <button data-nav="matkul" onclick="navigate('matkul')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition">Matkul</button>
+          <button data-nav="materi" onclick="navigate('materi')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition">Materi</button>
+          <button data-nav="ai" onclick="navigate('ai')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition flex items-center gap-1.5">
+            <i class="ph-fill ph-sparkle text-[13px] text-apple-blue"></i> Tanya AI
+          </button>
+          <button data-nav="tugas" onclick="navigate('tugas')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition">Tugas</button>
+          <button data-nav="mahasiswa" onclick="navigate('mahasiswa')" class="nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition">Angkatan 25</button>
         </nav>
 
         <!-- Right Controls -->
@@ -217,12 +243,16 @@
         <div class="flex items-end justify-between gap-3">
           <div>
             <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Mata Kuliah</h2>
-            <p class="text-[13px] text-apple-sub mt-0.5">Jadwal, dosen pengampu & kontak PJ</p>
+            <p class="text-[13px] text-apple-sub mt-0.5">Jadwal, dosen pengampu & kontak PJ lintas semester</p>
           </div>
           <button onclick="openModal('matkul')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
             <i class="ph-bold ph-plus text-xs"></i> Tambah
           </button>
         </div>
+
+        <!-- Filter Semester Matkul -->
+        <div id="filter-matkul-semester" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
         <div id="list-matkul" class="grid sm:grid-cols-2 gap-3.5"></div>
       </section>
 
@@ -231,21 +261,97 @@
         <div class="flex items-end justify-between gap-3">
           <div>
             <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Materi</h2>
-            <p class="text-[13px] text-apple-sub mt-0.5">Baca atau unduh materi kuliah</p>
+            <p id="materi-count" class="text-[13px] text-apple-sub mt-0.5">Baca langsung di web atau unduh materi kuliah</p>
           </div>
-          <button onclick="openModal('materi')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
-            <i class="ph-bold ph-plus text-xs"></i> Tambah
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="navigate('ai')" class="px-3.5 py-2 rounded-full bg-white border border-black/[0.08] hover:border-apple-blue/40 text-apple-ink text-[13px] font-semibold flex items-center gap-1.5 transition shadow-sm">
+              <i class="ph-fill ph-sparkle text-apple-blue text-sm"></i>
+              <span class="hidden sm:inline">Tanya AI</span>
+            </button>
+            <button onclick="openModal('materi')" class="admin-only hidden px-3.5 py-2 rounded-full bg-apple-blue hover:bg-apple-blueHover text-white text-[13px] font-semibold flex items-center gap-1 transition">
+              <i class="ph-bold ph-plus text-xs"></i> Tambah
+            </button>
+          </div>
         </div>
 
-        <div>
-          <select id="filter-materi-matkul" onchange="renderMateri()"
-            class="w-full sm:w-72 px-3.5 py-2.5 rounded-[12px] bg-white border border-black/[0.08] text-[14px] text-apple-ink outline-none focus:border-apple-blue">
-            <option value="all">Semua Mata Kuliah</option>
-          </select>
+        <!-- Filter Semester Materi -->
+        <div id="filter-materi-semester" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Filter Matkul & Pencarian Materi -->
+        <div class="grid sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-5">
+            <select id="filter-materi-matkul" onchange="resetMateriLimit(); renderMateri()"
+              class="w-full px-3.5 py-2.5 rounded-[12px] bg-white border border-black/[0.08] text-[14px] text-apple-ink outline-none focus:border-apple-blue">
+              <option value="all">Semua Mata Kuliah</option>
+            </select>
+          </div>
+          <div class="sm:col-span-7 relative">
+            <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-apple-muted text-[16px]"></i>
+            <input id="search-materi" oninput="resetMateriLimit(); renderMateri()" type="text"
+              placeholder="Cari judul materi atau mata kuliah..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-[12px] bg-[#E5E5EA]/70 focus:bg-white border border-transparent focus:border-apple-blue text-[14px] text-apple-ink placeholder:text-apple-muted outline-none transition" />
+          </div>
         </div>
 
         <div id="list-materi" class="space-y-2.5"></div>
+        <div id="materi-load-more" class="hidden pt-1 text-center">
+          <button onclick="loadMoreMateri()"
+            class="px-5 py-2.5 rounded-full bg-white border border-black/[0.08] hover:border-apple-blue/40 text-[13px] font-semibold text-apple-ink shadow-sm transition">
+            Tampilkan lebih banyak
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION: TANYA AI -->
+      <section id="sec-ai" class="app-section hidden space-y-4">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink leading-tight">Tanya AI</h2>
+            <p class="text-[13px] text-apple-sub mt-0.5">Cari & hubungkan materi kuliah D4 Kearsipan lintas semester</p>
+          </div>
+          <button id="ai-reset-btn" onclick="resetAiChat()" class="hidden px-3.5 py-1.5 rounded-full bg-white border border-black/[0.08] hover:border-apple-red/40 hover:text-apple-red text-[12px] font-semibold text-apple-sub flex items-center gap-1.5 transition">
+            <i class="ph ph-arrow-counter-clockwise text-sm"></i> Chat Baru
+          </button>
+        </div>
+
+        <!-- Scope Filter Bar -->
+        <div class="apple-card rounded-[18px] p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="flex items-center gap-1.5 text-[12px] font-medium text-apple-sub shrink-0 px-1">
+            <i class="ph ph-funnel text-apple-blue text-sm"></i>
+            <span>Fokus Pencarian:</span>
+          </div>
+          <div class="grid grid-cols-2 sm:flex sm:flex-1 gap-2">
+            <select id="ai-filter-semester" onchange="populateAiMatkulFilter()"
+              class="px-3 py-2 rounded-[10px] bg-apple-bg border border-black/[0.05] text-[13px] font-medium text-apple-ink outline-none focus:border-apple-blue">
+              <option value="all">Semua Semester</option>
+            </select>
+            <select id="ai-filter-matkul"
+              class="sm:flex-1 px-3 py-2 rounded-[10px] bg-apple-bg border border-black/[0.05] text-[13px] font-medium text-apple-ink outline-none focus:border-apple-blue">
+              <option value="all">Semua Mata Kuliah</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="apple-card rounded-[24px] overflow-hidden flex flex-col h-[calc(100vh-20.5rem)] min-h-[430px] max-h-[680px]">
+          <!-- Messages Area -->
+          <div id="ai-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4"></div>
+
+          <!-- Input Area -->
+          <div class="border-t border-black/[0.06] bg-white/95 p-3 sm:p-4">
+            <form id="ai-form" onsubmit="handleAiSubmit(event)" class="flex items-end gap-2.5">
+              <textarea id="ai-input" rows="1"
+                placeholder="Tanyakan materi kuliah, konsep, atau perbandingan antar semester..."
+                oninput="autoResizeTextarea(this)"
+                onkeydown="handleAiKeydown(event)"
+                class="apple-input flex-1 px-4 py-2.5 rounded-[16px] text-[14px] text-apple-ink placeholder:text-apple-muted resize-none max-h-32 leading-relaxed"></textarea>
+              <button id="ai-send-btn" type="submit" aria-label="Kirim pertanyaan"
+                class="w-10 h-10 rounded-full bg-apple-blue hover:bg-apple-blueHover active:scale-95 disabled:opacity-45 disabled:active:scale-100 text-white flex items-center justify-center shrink-0 transition shadow-sm">
+                <i class="ph-bold ph-arrow-up text-[18px]"></i>
+              </button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <!-- SECTION: TUGAS -->
@@ -294,31 +400,84 @@
     </main>
 
     <!-- iOS Tab Bar (Mobile Only) -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 apple-glass border-t border-black/[0.08] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]">
-      <div class="grid grid-cols-5 gap-0.5">
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 apple-glass border-t border-black/[0.08] px-1.5 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-6 gap-0.5">
         <button data-nav="pengumuman" onclick="navigate('pengumuman')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
-          <i class="ph ph-megaphone text-[22px] mb-0.5"></i> Info
+          <i class="ph ph-megaphone text-[20px] mb-0.5"></i> Info
         </button>
         <button data-nav="matkul" onclick="navigate('matkul')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
-          <i class="ph ph-calendar-blank text-[22px] mb-0.5"></i> Matkul
+          <i class="ph ph-calendar-blank text-[20px] mb-0.5"></i> Matkul
         </button>
         <button data-nav="materi" onclick="navigate('materi')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
-          <i class="ph ph-book-open text-[22px] mb-0.5"></i> Materi
+          <i class="ph ph-book-open text-[20px] mb-0.5"></i> Materi
+        </button>
+        <button data-nav="ai" onclick="navigate('ai')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
+          <i class="ph ph-sparkle text-[20px] mb-0.5"></i> AI
         </button>
         <button data-nav="tugas" onclick="navigate('tugas')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
-          <i class="ph ph-check-circle text-[22px] mb-0.5"></i> Tugas
+          <i class="ph ph-check-circle text-[20px] mb-0.5"></i> Tugas
         </button>
         <button data-nav="mahasiswa" onclick="navigate('mahasiswa')" class="mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium transition">
-          <i class="ph ph-users text-[22px] mb-0.5"></i> A25
+          <i class="ph ph-users text-[20px] mb-0.5"></i> A25
         </button>
       </div>
     </nav>
   </div>
 
   <!-- ===================================================== -->
+  <!-- MODAL READER (Popup Baca Materi Langsung di Web)      -->
+  <!-- ===================================================== -->
+  <div id="reader-overlay" onclick="if (event.target === this) closeReaderModal()"
+    class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-4xl h-[90vh] sm:h-[86vh] rounded-t-[24px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden">
+      <!-- Reader Header -->
+      <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-black/[0.06] bg-white shrink-0">
+        <div class="min-w-0 flex-1">
+          <div id="reader-meta" class="text-[11px] font-semibold text-apple-blue truncate"></div>
+          <h3 id="reader-title" class="font-semibold text-[15px] text-apple-ink truncate mt-0.5">Membaca Materi</h3>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="reader-ask-ai" type="button" onclick="askAiAboutCurrentReader()"
+            class="px-3 py-1.5 rounded-full bg-apple-blue/10 hover:bg-apple-blue/[0.18] text-apple-blue text-[12px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-fill ph-sparkle text-xs"></i>
+            <span class="hidden sm:inline">Tanya AI</span>
+          </button>
+          <a id="reader-external" href="#" target="_blank" rel="noopener"
+            class="px-3 py-1.5 rounded-full bg-[#EFEFF4] hover:bg-[#E5E5EA] text-apple-ink text-[12px] font-semibold flex items-center gap-1 transition">
+            <i class="ph ph-arrow-square-out text-sm"></i>
+            <span class="hidden sm:inline">Buka Drive</span>
+          </a>
+          <button type="button" onclick="closeReaderModal()" aria-label="Tutup"
+            class="w-8 h-8 rounded-full bg-[#EFEFF4] text-apple-sub hover:text-apple-ink flex items-center justify-center transition">
+            <i class="ph-bold ph-x text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reader Frame Container -->
+      <div class="relative flex-1 bg-apple-bg">
+        <div id="reader-loading" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-apple-sub text-[13px] pointer-events-none">
+          <i class="ph ph-spinner-gap animate-spin text-2xl text-apple-blue"></i>
+          <span>Memuat pratinjau dokumen...</span>
+        </div>
+        <iframe id="reader-iframe" src="about:blank" allow="autoplay" allowfullscreen
+          onload="handleReaderLoaded()"
+          class="relative z-10 w-full h-full border-0 bg-transparent"></iframe>
+      </div>
+
+      <!-- Reader Footer Hint -->
+      <div class="px-4 py-2 border-t border-black/[0.06] bg-white text-[11px] text-apple-muted flex items-center justify-between gap-2 shrink-0">
+        <span>Pratinjau langsung dari Google Drive. Jika tidak tampil, klik Buka Drive.</span>
+        <a id="reader-download-link" href="#" target="_blank" rel="noopener" class="hidden text-apple-blue font-semibold hover:underline shrink-0">Unduh file</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
   <!-- MODAL ADMIN (Apple Sheet Style)                       -->
   <!-- ===================================================== -->
-  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-black/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="modal-overlay" onclick="if (event.target === this) closeModal()"
+    class="fixed inset-0 z-50 hidden bg-black/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-black/[0.06]">
         <h3 id="modal-title" class="font-semibold text-[16px] text-apple-ink">Tambah Data</h3>
@@ -332,10 +491,11 @@
 
   <script>
     // =====================================================
-    // 1. KONFIGURASI SUPABASE DOSSIQ (PROJECT BARU)
+    // 1. KONFIGURASI SUPABASE DOSSIQ
     // =====================================================
     const SUPABASE_URL = 'https://kfozbyzzevtxsarwjjee.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_fcPg1GHggL1GlyjCJstzEA_wyRdKGye';
+    const AI_ENDPOINT = `${SUPABASE_URL}/functions/v1/tanya-dossiq`;
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // 76 kode 2-digit NIM terakhir yang sah (Angkatan 2025)
@@ -347,6 +507,12 @@
     ];
 
     const MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const AI_SUGGESTIONS = [
+      'Apa saja tahapan daur hidup arsip?',
+      'Jelaskan prinsip penilaian dan penyusutan arsip',
+      'Bagaimana peran teknologi informasi dalam pengelolaan arsip?',
+      'Ringkas konsep dasar kearsipan yang dipelajari di Semester 1'
+    ];
 
     // State
     let authMode = 'login';
@@ -354,7 +520,15 @@
     let isAdmin = false;
     let currentSection = 'pengumuman';
     let tugasFilter = 'all';
+    let matkulSemesterFilter = 'all';
+    let materiSemesterFilter = 'all';
+    let materiVisibleLimit = 30;
     let modalType = null;
+    let currentReaderMeta = null;
+
+    // AI Chat State
+    let aiMessages = []; // { role: 'user'|'model', text, sources?: [], isError?: boolean }
+    let aiLoading = false;
 
     let dataMatkul = [];
     let dataMateri = [];
@@ -379,7 +553,7 @@
     }
 
     function escapeHtml(str) {
-      if (!str) return '';
+      if (str === null || str === undefined) return '';
       return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
 
@@ -414,6 +588,80 @@
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const dd = String(now.getDate()).padStart(2, '0');
       return `${mm}-${dd}`;
+    }
+
+    function getAvailableSemesters() {
+      const sems = new Set();
+      dataMatkul.forEach(m => {
+        if (m.semester !== null && m.semester !== undefined && m.semester !== '') {
+          const n = Number(m.semester);
+          if (!Number.isNaN(n) && n > 0) sems.add(n);
+        }
+      });
+      if (sems.size === 0) return [1, 2, 3];
+      return [...sems].sort((a, b) => a - b);
+    }
+
+    function getDrivePreviewUrl(url) {
+      if (!url) return '';
+      const str = String(url).trim();
+      const fileMatch = str.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch) return `https://drive.google.com/file/d/${fileMatch[1]}/preview`;
+
+      const openIdMatch = str.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+      if (openIdMatch) return `https://drive.google.com/file/d/${openIdMatch[1]}/preview`;
+
+      const docsMatch = str.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([a-zA-Z0-9_-]+)/);
+      if (docsMatch) return `https://docs.google.com/${docsMatch[1]}/d/${docsMatch[2]}/preview`;
+
+      return str;
+    }
+
+    function renderSafeMarkdown(rawText) {
+      const escaped = escapeHtml(rawText || '');
+      const lines = escaped.split('\n');
+      let html = '';
+      let inUl = false;
+      let inOl = false;
+
+      const formatInline = (text) => text
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+
+      const closeLists = () => {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; }
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          closeLists();
+          continue;
+        }
+        const ulMatch = line.match(/^[-*•]\s+(.*)$/);
+        const olMatch = line.match(/^\d+[.)]\s+(.*)$/);
+        const hMatch = line.match(/^#{1,3}\s+(.*)$/);
+
+        if (ulMatch) {
+          if (inOl) { html += '</ol>'; inOl = false; }
+          if (!inUl) { html += '<ul>'; inUl = true; }
+          html += `<li>${formatInline(ulMatch[1])}</li>`;
+        } else if (olMatch) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (!inOl) { html += '<ol>'; inOl = true; }
+          html += `<li>${formatInline(olMatch[1])}</li>`;
+        } else if (hMatch) {
+          closeLists();
+          html += `<p><strong>${formatInline(hMatch[1])}</strong></p>`;
+        } else {
+          closeLists();
+          html += `<p>${formatInline(line)}</p>`;
+        }
+      }
+      closeLists();
+      return html || '<p>-</p>';
     }
 
     // =====================================================
@@ -510,14 +758,34 @@
       document.getElementById('auth-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       navigate(currentSection);
+      renderAiMessages();
       await loadAllData();
     }
 
+    async function fetchAllMateriRows() {
+      const pageSize = 1000;
+      let from = 0;
+      let all = [];
+      while (true) {
+        const { data, error } = await sb
+          .from('materi')
+          .select('*')
+          .order('pertemuan', { ascending: true, nullsFirst: false })
+          .order('id', { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error || !data || data.length === 0) break;
+        all = all.concat(data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
+      return all;
+    }
+
     async function loadAllData() {
-      const [mhsRes, mkRes, matRes, tgsRes, prgRes, pgmRes] = await Promise.all([
+      const [mhsRes, mkRes, allMateri, tgsRes, prgRes, pgmRes] = await Promise.all([
         sb.from('mahasiswa').select('*').order('nim', { ascending: true }),
-        sb.from('mata_kuliah').select('*').order('nama_matkul', { ascending: true }),
-        sb.from('materi').select('*').order('pertemuan', { ascending: true }),
+        sb.from('mata_kuliah').select('*').order('semester', { ascending: true, nullsFirst: false }).order('nama_matkul', { ascending: true }),
+        fetchAllMateriRows(),
         sb.from('tugas').select('*').order('deadline', { ascending: true }),
         sb.from('progres_tugas').select('*').eq('user_id', currentUser.id),
         sb.from('pengumuman').select('*').order('created_at', { ascending: false })
@@ -525,7 +793,7 @@
 
       dataMahasiswa = mhsRes.data || [];
       dataMatkul = mkRes.data || [];
-      dataMateri = matRes.data || [];
+      dataMateri = allMateri || [];
       dataTugas = tgsRes.data || [];
       dataProgres = prgRes.data || [];
       dataPengumuman = pgmRes.data || [];
@@ -545,7 +813,9 @@
       document.getElementById('admin-badge').classList.toggle('hidden', !isAdmin);
       document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
 
+      renderSemesterPills();
       populateMatkulFilter();
+      populateAiSemesterFilter();
       renderAll();
     }
 
@@ -567,9 +837,10 @@
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.nav === sec;
+        const isAi = btn.dataset.nav === 'ai';
         btn.className = active
-          ? 'nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-semibold bg-white text-apple-ink shadow-sm transition'
-          : 'nav-btn px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium text-apple-sub hover:text-apple-ink transition';
+          ? `nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-semibold bg-white text-apple-ink shadow-sm transition ${isAi ? 'flex items-center gap-1.5' : ''}`
+          : `nav-btn px-3 py-1.5 rounded-[9px] text-[13px] font-medium text-apple-sub hover:text-apple-ink transition ${isAi ? 'flex items-center gap-1.5' : ''}`;
       });
 
       document.querySelectorAll('.mnav-btn').forEach(btn => {
@@ -578,13 +849,38 @@
           ? 'mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-semibold text-apple-blue transition'
           : 'mnav-btn flex flex-col items-center py-1 rounded-xl text-[10px] font-medium text-apple-muted transition';
       });
+
+      if (sec === 'ai') {
+        renderAiMessages();
+      }
+    }
+
+    function openMateriForMatkul(matkulId, semester) {
+      materiSemesterFilter = semester ? String(semester) : 'all';
+      renderSemesterPills();
+      populateMatkulFilter();
+      document.getElementById('filter-materi-matkul').value = String(matkulId);
+      document.getElementById('search-materi').value = '';
+      resetMateriLimit();
+      renderMateri();
+      navigate('materi');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // =====================================================
     // 6. ADMIN HAPUS DATA
     // =====================================================
-    async function deleteItem(table, id, label) {
+    async function deleteItem(table, id) {
       if (!isAdmin) return;
+      const sourceMap = {
+        pengumuman: dataPengumuman,
+        mata_kuliah: dataMatkul,
+        materi: dataMateri,
+        tugas: dataTugas,
+        mahasiswa: dataMahasiswa
+      };
+      const found = (sourceMap[table] || []).find(item => item.id === id);
+      const label = found?.judul || found?.nama_matkul || found?.nama || 'data ini';
       if (!confirm(`Hapus "${label}"?`)) return;
       const { error } = await sb.from(table).delete().eq('id', id);
       if (error) return showToast('Gagal menghapus: ' + error.message, true);
@@ -633,7 +929,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[12px] text-apple-muted">${formatTanggal(p.created_at)}</span>
-                ${isAdmin ? `<button onclick="deleteItem('pengumuman', ${p.id}, '${escapeHtml(p.judul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+                ${isAdmin ? `<button onclick="deleteItem('pengumuman', ${p.id})" title="Hapus" class="text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
               </div>
             </div>
             <h3 class="font-semibold text-apple-ink mt-2.5 text-[16px] tracking-tight">${escapeHtml(p.judul)}</h3>
@@ -644,32 +940,89 @@
     }
 
     // =====================================================
-    // 8. RENDER: MATA KULIAH & PJ
+    // 8. FILTER SEMESTER (MATKUL & MATERI)
+    // =====================================================
+    function renderSemesterPills() {
+      const sems = getAvailableSemesters();
+
+      const buildPills = (activeVal, handlerName) => {
+        const allBtn = `
+          <button type="button" onclick="${handlerName}('all')"
+            class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition ${activeVal === 'all' ? 'bg-apple-ink text-white shadow-sm' : 'bg-white text-apple-sub border border-black/[0.08] hover:text-apple-ink'}">
+            Semua
+          </button>`;
+        const semBtns = sems.map(s => {
+          const isAct = String(activeVal) === String(s);
+          return `
+            <button type="button" onclick="${handlerName}('${s}')"
+              class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition ${isAct ? 'bg-apple-ink text-white shadow-sm' : 'bg-white text-apple-sub border border-black/[0.08] hover:text-apple-ink'}">
+              Semester ${s}
+            </button>`;
+        }).join('');
+        return allBtn + semBtns;
+      };
+
+      document.getElementById('filter-matkul-semester').innerHTML = buildPills(matkulSemesterFilter, 'setMatkulSemester');
+      document.getElementById('filter-materi-semester').innerHTML = buildPills(materiSemesterFilter, 'setMateriSemester');
+    }
+
+    function setMatkulSemester(val) {
+      matkulSemesterFilter = val;
+      renderSemesterPills();
+      renderMatkul();
+    }
+
+    function setMateriSemester(val) {
+      materiSemesterFilter = val;
+      renderSemesterPills();
+      populateMatkulFilter();
+      resetMateriLimit();
+      renderMateri();
+    }
+
+    // =====================================================
+    // 9. RENDER: MATA KULIAH & PJ
     // =====================================================
     function renderMatkul() {
       const list = document.getElementById('list-matkul');
-      if (dataMatkul.length === 0) {
-        list.innerHTML = `<div class="sm:col-span-2 apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada data mata kuliah.</div>`;
+      const items = matkulSemesterFilter === 'all'
+        ? dataMatkul
+        : dataMatkul.filter(m => String(m.semester) === String(matkulSemesterFilter));
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="sm:col-span-2 apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada data mata kuliah untuk pilihan ini.</div>`;
         return;
       }
 
-      list.innerHTML = dataMatkul.map(m => {
+      list.innerHTML = items.map(m => {
         const wa = formatWaLink(m.no_telp_pj);
+        const materiTotal = dataMateri.filter(mt => mt.matkul_id === m.id).length;
         return `
           <div class="apple-card rounded-[20px] p-5 flex flex-col justify-between gap-4">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <h3 class="font-semibold text-apple-ink text-[16px] tracking-tight">${escapeHtml(m.nama_matkul)}</h3>
-                ${isAdmin ? `<button onclick="deleteItem('mata_kuliah', ${m.id}, '${escapeHtml(m.nama_matkul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+                <div>
+                  ${m.semester ? `<span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue mb-1.5">Semester ${escapeHtml(m.semester)}</span>` : ''}
+                  <h3 class="font-semibold text-apple-ink text-[16px] tracking-tight">${escapeHtml(m.nama_matkul)}</h3>
+                </div>
+                ${isAdmin ? `<button onclick="deleteItem('mata_kuliah', ${m.id})" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
               </div>
-              <p class="text-[13px] text-apple-sub mt-1 flex items-center gap-1.5">
-                <i class="ph ph-user text-apple-muted"></i>
-                ${escapeHtml(m.nama_dosen)}
-              </p>
+              ${m.nama_dosen ? `
+                <p class="text-[13px] text-apple-sub mt-1 flex items-center gap-1.5">
+                  <i class="ph ph-user text-apple-muted"></i>
+                  ${escapeHtml(m.nama_dosen)}
+                </p>
+              ` : ''}
               <div class="flex flex-wrap gap-1.5 mt-3 text-[12px] text-apple-ink">
                 ${m.hari ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.hari)}</span>` : ''}
                 ${m.jam ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.jam)}</span>` : ''}
                 ${m.ruang ? `<span class="px-2.5 py-1 rounded-[8px] bg-apple-bg font-medium">${escapeHtml(m.ruang)}</span>` : ''}
+                ${materiTotal > 0 ? `
+                  <button type="button" onclick="openMateriForMatkul(${m.id}, ${m.semester || 'null'})"
+                    class="px-2.5 py-1 rounded-[8px] bg-apple-blue/10 hover:bg-apple-blue/[0.18] text-apple-blue font-semibold transition flex items-center gap-1">
+                    <i class="ph ph-book-open text-xs"></i> ${materiTotal} Materi
+                  </button>
+                ` : ''}
               </div>
             </div>
             ${m.nama_pj ? `
@@ -692,44 +1045,91 @@
     }
 
     // =====================================================
-    // 9. RENDER: MATERI
+    // 10. RENDER: MATERI + POPUP READER
     // =====================================================
+    function resetMateriLimit() {
+      materiVisibleLimit = 30;
+    }
+
+    function loadMoreMateri() {
+      materiVisibleLimit += 30;
+      renderMateri();
+    }
+
     function populateMatkulFilter() {
       const sel = document.getElementById('filter-materi-matkul');
       const prev = sel.value;
-      sel.innerHTML = `<option value="all">Semua Mata Kuliah</option>` +
-        dataMatkul.map(m => `<option value="${m.id}">${escapeHtml(m.nama_matkul)}</option>`).join('');
-      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+      const filteredMk = materiSemesterFilter === 'all'
+        ? dataMatkul
+        : dataMatkul.filter(m => String(m.semester) === String(materiSemesterFilter));
+
+      sel.innerHTML = `<option value="all">Semua Mata Kuliah (${filteredMk.length})</option>` +
+        filteredMk.map(m => {
+          const semPrefix = materiSemesterFilter === 'all' && m.semester ? `[S${m.semester}] ` : '';
+          return `<option value="${m.id}">${escapeHtml(semPrefix + m.nama_matkul)}</option>`;
+        }).join('');
+
+      if (prev && [...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = 'all';
+      }
     }
 
     function renderMateri() {
-      const filter = document.getElementById('filter-materi-matkul').value;
-      const items = filter === 'all' ? dataMateri : dataMateri.filter(m => String(m.matkul_id) === filter);
+      const matkulFilter = document.getElementById('filter-materi-matkul').value;
+      const q = (document.getElementById('search-materi').value || '').trim().toLowerCase();
+      const matkulMap = new Map(dataMatkul.map(m => [m.id, m]));
+
+      let items = dataMateri.filter(item => {
+        const mk = matkulMap.get(item.matkul_id);
+        if (materiSemesterFilter !== 'all') {
+          if (!mk || String(mk.semester) !== String(materiSemesterFilter)) return false;
+        }
+        if (matkulFilter !== 'all' && String(item.matkul_id) !== matkulFilter) {
+          return false;
+        }
+        if (q) {
+          const hay = `${item.judul || ''} ${item.deskripsi || ''} ${mk?.nama_matkul || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('materi-count').textContent = `${items.length} file materi ditemukan`;
       const list = document.getElementById('list-materi');
+      const loadMoreWrap = document.getElementById('materi-load-more');
 
       if (items.length === 0) {
+        loadMoreWrap.classList.add('hidden');
         list.innerHTML = `<div class="apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted">Belum ada materi untuk pilihan ini.</div>`;
         return;
       }
 
-      list.innerHTML = items.map(item => {
-        const mk = dataMatkul.find(m => m.id === item.matkul_id);
+      const visible = items.slice(0, materiVisibleLimit);
+      loadMoreWrap.classList.toggle('hidden', items.length <= materiVisibleLimit);
+
+      list.innerHTML = visible.map(item => {
+        const mk = matkulMap.get(item.matkul_id);
+        const semNum = mk?.semester ? Number(mk.semester) : null;
+
         return `
           <div class="apple-card rounded-[18px] p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${semNum ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-bg text-apple-sub">Sem ${semNum}</span>` : ''}
                 ${item.pertemuan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-ink text-white">P${item.pertemuan}</span>` : ''}
                 ${mk ? `<span class="text-[12px] font-medium text-apple-blue">${escapeHtml(mk.nama_matkul)}</span>` : ''}
               </div>
-              <h3 class="font-semibold text-apple-ink text-[15px] mt-1">${escapeHtml(item.judul)}</h3>
+              <h3 class="font-semibold text-apple-ink text-[15px] mt-1 break-words">${escapeHtml(item.judul)}</h3>
               ${item.deskripsi ? `<p class="text-[13px] text-apple-sub mt-0.5">${escapeHtml(item.deskripsi)}</p>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
               ${item.link_baca ? `
-                <a href="${escapeHtml(item.link_baca)}" target="_blank" rel="noopener"
+                <button type="button" onclick="openReaderByMateriId(${item.id})"
                   class="px-3.5 py-2 rounded-full bg-apple-blue/10 hover:bg-apple-blue/[0.18] text-apple-blue text-[12px] font-semibold flex items-center gap-1.5 transition">
                   <i class="ph ph-book-open"></i> Baca
-                </a>
+                </button>
               ` : ''}
               ${item.link_download ? `
                 <a href="${escapeHtml(item.link_download)}" target="_blank" rel="noopener"
@@ -737,15 +1137,339 @@
                   <i class="ph ph-download-simple"></i> Download
                 </a>
               ` : ''}
-              ${isAdmin ? `<button onclick="deleteItem('materi', ${item.id}, '${escapeHtml(item.judul).replace(/'/g, "\\'")}')" title="Hapus" class="p-2 text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[16px]"></i></button>` : ''}
+              ${isAdmin ? `<button onclick="deleteItem('materi', ${item.id})" title="Hapus" class="p-2 text-apple-muted hover:text-apple-red transition"><i class="ph ph-trash text-[16px]"></i></button>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
+    function openReaderByMateriId(materiId) {
+      const item = dataMateri.find(m => m.id === materiId);
+      if (!item || !item.link_baca) return showToast('Tautan baca belum tersedia', true);
+      const mk = dataMatkul.find(m => m.id === item.matkul_id);
+      openReaderModal(
+        item.judul || 'Dokumen Materi',
+        mk?.nama_matkul || 'Materi Kuliah',
+        mk?.semester ? Number(mk.semester) : null,
+        item.matkul_id || null,
+        item.link_baca,
+        item.link_download || ''
+      );
+    }
+
+    function openReaderByAiSource(msgIdx, srcIdx) {
+      const src = aiMessages[msgIdx]?.sources?.[srcIdx];
+      if (!src || !src.link_baca) return showToast('Tautan baca belum tersedia', true);
+      const matchedMatkul = dataMatkul.find(
+        m => (m.nama_matkul || '').toLowerCase() === (src.nama_matkul || '').toLowerCase()
+      );
+      openReaderModal(
+        src.judul_materi || 'Dokumen Materi',
+        src.nama_matkul || 'Materi Kuliah',
+        src.semester ? Number(src.semester) : null,
+        matchedMatkul ? matchedMatkul.id : null,
+        src.link_baca,
+        ''
+      );
+    }
+
+    function openReaderModal(title, matkulName, semester, matkulId, url, downloadUrl = '') {
+      if (!url) return showToast('Tautan baca belum tersedia', true);
+      currentReaderMeta = { title, matkulName, semester, matkulId, url };
+
+      const metaParts = [];
+      if (semester) metaParts.push(`Semester ${semester}`);
+      if (matkulName) metaParts.push(matkulName);
+
+      document.getElementById('reader-meta').textContent = metaParts.join(' · ') || 'Arsip Materi Dossiq';
+      document.getElementById('reader-title').textContent = title || 'Membaca Materi';
+      document.getElementById('reader-external').href = url;
+
+      const dlEl = document.getElementById('reader-download-link');
+      if (downloadUrl) {
+        dlEl.href = downloadUrl;
+        dlEl.classList.remove('hidden');
+      } else {
+        dlEl.classList.add('hidden');
+      }
+
+      document.getElementById('reader-loading').classList.remove('hidden');
+      document.getElementById('reader-iframe').src = getDrivePreviewUrl(url);
+      document.getElementById('reader-overlay').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function handleReaderLoaded() {
+      const iframe = document.getElementById('reader-iframe');
+      if (iframe && iframe.src !== 'about:blank') {
+        document.getElementById('reader-loading').classList.add('hidden');
+      }
+    }
+
+    function closeReaderModal() {
+      document.getElementById('reader-overlay').classList.add('hidden');
+      document.getElementById('reader-iframe').src = 'about:blank';
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function askAiAboutCurrentReader() {
+      if (!currentReaderMeta) return;
+      const { title, semester, matkulId } = currentReaderMeta;
+      closeReaderModal();
+      navigate('ai');
+
+      const semSel = document.getElementById('ai-filter-semester');
+      if (semester && [...semSel.options].some(o => o.value === String(semester))) {
+        semSel.value = String(semester);
+      } else {
+        semSel.value = 'all';
+      }
+      populateAiMatkulFilter();
+
+      const mkSel = document.getElementById('ai-filter-matkul');
+      if (matkulId && [...mkSel.options].some(o => o.value === String(matkulId))) {
+        mkSel.value = String(matkulId);
+      }
+
+      const input = document.getElementById('ai-input');
+      input.value = `Ringkas poin-poin penting dari materi "${title}"`;
+      autoResizeTextarea(input);
+      input.focus();
+    }
+
     // =====================================================
-    // 10. RENDER & TOGGLE: TUGAS
+    // 11. TANYA AI (CONNECTED TO SUPABASE EDGE FUNCTION)
+    // =====================================================
+    function populateAiSemesterFilter() {
+      const sel = document.getElementById('ai-filter-semester');
+      const prev = sel.value;
+      const sems = getAvailableSemesters();
+      sel.innerHTML = `<option value="all">Semua Semester</option>` +
+        sems.map(s => `<option value="${s}">Semester ${s}</option>`).join('');
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+      populateAiMatkulFilter();
+    }
+
+    function populateAiMatkulFilter() {
+      const semVal = document.getElementById('ai-filter-semester').value;
+      const sel = document.getElementById('ai-filter-matkul');
+      const prev = sel.value;
+      const filtered = semVal === 'all'
+        ? dataMatkul
+        : dataMatkul.filter(m => String(m.semester) === String(semVal));
+
+      sel.innerHTML = `<option value="all">Semua Mata Kuliah</option>` +
+        filtered.map(m => {
+          const prefix = semVal === 'all' && m.semester ? `[S${m.semester}] ` : '';
+          return `<option value="${m.id}">${escapeHtml(prefix + m.nama_matkul)}</option>`;
+        }).join('');
+
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+      else sel.value = 'all';
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 128) + 'px';
+    }
+
+    function handleAiKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('ai-form').requestSubmit();
+      }
+    }
+
+    function useAiSuggestion(idx) {
+      const text = AI_SUGGESTIONS[idx];
+      if (!text) return;
+      const input = document.getElementById('ai-input');
+      input.value = text;
+      autoResizeTextarea(input);
+      document.getElementById('ai-form').requestSubmit();
+    }
+
+    function resetAiChat() {
+      if (aiLoading) return;
+      aiMessages = [];
+      renderAiMessages();
+      showToast('Percakapan direset');
+    }
+
+    function renderAiMessages() {
+      const box = document.getElementById('ai-messages');
+      const resetBtn = document.getElementById('ai-reset-btn');
+      resetBtn.classList.toggle('hidden', aiMessages.length === 0);
+
+      if (aiMessages.length === 0 && !aiLoading) {
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-6">
+            <div class="w-12 h-12 rounded-[15px] bg-apple-ink text-white flex items-center justify-center shadow-sm mb-3.5">
+              <i class="ph-fill ph-sparkle text-xl"></i>
+            </div>
+            <h3 class="text-[17px] font-semibold text-apple-ink tracking-tight">Asisten Materi Dossiq</h3>
+            <p class="text-[13px] text-apple-sub mt-1 leading-relaxed">
+              Tanyakan konsep, cari rangkuman, atau hubungkan materi kuliah dari arsip Google Drive Angkatan 2025.
+            </p>
+            <div class="w-full grid gap-2 mt-5">
+              ${AI_SUGGESTIONS.map((s, idx) => `
+                <button type="button" onclick="useAiSuggestion(${idx})"
+                  class="text-left px-3.5 py-2.5 rounded-[14px] bg-apple-bg hover:bg-[#EAEAEF] text-[13px] text-apple-ink font-medium flex items-center justify-between gap-2 transition">
+                  <span>${escapeHtml(s)}</span>
+                  <i class="ph ph-arrow-up-right text-apple-muted shrink-0"></i>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = aiMessages.map((msg, msgIdx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-[20px] rounded-br-[6px] bg-apple-blue text-white text-[14px] leading-relaxed whitespace-pre-line shadow-sm">
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+          `;
+        }
+
+        const sourcesHtml = Array.isArray(msg.sources) && msg.sources.length > 0 ? `
+          <div class="mt-3 pt-3 border-t border-black/[0.06]">
+            <div class="text-[11px] font-semibold text-apple-muted uppercase tracking-wider mb-2 flex items-center gap-1">
+              <i class="ph ph-books text-xs"></i> Sumber Materi (${msg.sources.length})
+            </div>
+            <div class="grid gap-1.5">
+              ${msg.sources.map((src, srcIdx) => {
+                const semNum = src.semester ? Number(src.semester) : null;
+                const matchPct = src.similarity ? Math.round(src.similarity * 100) : null;
+
+                if (src.link_baca) {
+                  return `
+                    <button type="button" onclick="openReaderByAiSource(${msgIdx}, ${srcIdx})"
+                      class="w-full text-left px-3 py-2 rounded-[12px] bg-white border border-black/[0.06] hover:border-apple-blue/40 transition flex items-center justify-between gap-2.5">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[11px] font-medium text-apple-blue truncate">
+                          ${semNum ? `Sem ${semNum} · ` : ''}${escapeHtml(src.nama_matkul || 'Materi Kuliah')}
+                        </div>
+                        <div class="text-[12px] font-semibold text-apple-ink truncate mt-0.5">${escapeHtml(src.judul_materi || 'Dokumen')}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${matchPct ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-bg text-apple-sub">${matchPct}%</span>` : ''}
+                        <i class="ph ph-book-open text-apple-blue text-sm"></i>
+                      </div>
+                    </button>
+                  `;
+                }
+                return `
+                  <div class="px-3 py-2 rounded-[12px] bg-white border border-black/[0.06]">
+                    <div class="text-[11px] font-medium text-apple-sub">${semNum ? `Sem ${semNum} · ` : ''}${escapeHtml(src.nama_matkul || 'Materi Kuliah')}</div>
+                    <div class="text-[12px] font-semibold text-apple-ink truncate mt-0.5">${escapeHtml(src.judul_materi || 'Dokumen')}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[92%] sm:max-w-[82%] px-4 py-3 rounded-[20px] rounded-bl-[6px] ${msg.isError ? 'bg-apple-red/[0.08] text-apple-red border border-apple-red/20' : 'bg-[#F5F5F7] text-apple-ink'} text-[14px]">
+              <div class="${msg.isError ? 'leading-relaxed' : 'ai-prose'}">${msg.isError ? escapeHtml(msg.text) : renderSafeMarkdown(msg.text)}</div>
+              ${sourcesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (aiLoading) {
+        html += `
+          <div class="flex justify-start">
+            <div class="px-4 py-3 rounded-[20px] rounded-bl-[6px] bg-[#F5F5F7] text-apple-sub text-[13px] flex items-center gap-2.5">
+              <div class="flex items-center gap-1">
+                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-apple-blue inline-block"></span>
+                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-apple-blue inline-block"></span>
+                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-apple-blue inline-block"></span>
+              </div>
+              <span>Menelusuri materi kuliah...</span>
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = html;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleAiSubmit(e) {
+      e.preventDefault();
+      if (aiLoading) return;
+
+      const input = document.getElementById('ai-input');
+      const sendBtn = document.getElementById('ai-send-btn');
+      const question = input.value.trim();
+      if (!question) return;
+
+      const semVal = document.getElementById('ai-filter-semester').value;
+      const mkVal = document.getElementById('ai-filter-matkul').value;
+
+      const historyPayload = aiMessages
+        .filter(m => !m.isError)
+        .slice(-6)
+        .map(m => ({ role: m.role, text: m.text }));
+
+      aiMessages.push({ role: 'user', text: question });
+      input.value = '';
+      autoResizeTextarea(input);
+
+      aiLoading = true;
+      sendBtn.disabled = true;
+      renderAiMessages();
+
+      try {
+        const res = await fetch(AI_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          },
+          body: JSON.stringify({
+            question,
+            semester: semVal === 'all' ? null : Number(semVal),
+            matkul_id: mkVal === 'all' ? null : Number(mkVal),
+            history: historyPayload
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || `Server mengembalikan status ${res.status}.`);
+        }
+
+        aiMessages.push({
+          role: 'model',
+          text: data.answer || 'Tidak ada jawaban yang diterima.',
+          sources: Array.isArray(data.sources) ? data.sources : []
+        });
+      } catch (err) {
+        aiMessages.push({
+          role: 'model',
+          text: err?.message || 'Gagal terhubung ke server AI. Coba lagi sebentar lagi.',
+          isError: true
+        });
+      } finally {
+        aiLoading = false;
+        sendBtn.disabled = false;
+        renderAiMessages();
+      }
+    }
+
+    // =====================================================
+    // 12. RENDER & TOGGLE: TUGAS
     // =====================================================
     function setTugasFilter(f) {
       tugasFilter = f;
@@ -790,7 +1514,7 @@
                     </span>
                     ${mk ? `<span class="text-[12px] font-medium text-apple-sub">${escapeHtml(mk.nama_matkul)}</span>` : ''}
                   </div>
-                  ${isAdmin ? `<button onclick="deleteItem('tugas', ${t.id}, '${escapeHtml(t.judul).replace(/'/g, "\\'")}')" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
+                  ${isAdmin ? `<button onclick="deleteItem('tugas', ${t.id})" title="Hapus" class="text-apple-muted hover:text-apple-red transition shrink-0"><i class="ph ph-trash text-[15px]"></i></button>` : ''}
                 </div>
                 <h3 class="font-semibold text-[15px] mt-1.5 ${t.done ? 'line-through text-apple-muted' : 'text-apple-ink'}">
                   ${escapeHtml(t.judul)}
@@ -863,7 +1587,7 @@
     }
 
     // =====================================================
-    // 11. RENDER: MAHASISWA ANGKATAN 2025
+    // 13. RENDER: MAHASISWA ANGKATAN 2025
     // =====================================================
     function renderMahasiswa() {
       const q = document.getElementById('search-mahasiswa').value.trim().toLowerCase();
@@ -905,11 +1629,14 @@
     }
 
     // =====================================================
-    // 12. MODAL ADMIN (Tambah Data)
+    // 14. MODAL ADMIN (Tambah Data)
     // =====================================================
     function matkulOptionsHtml(allowEmpty = false) {
       return (allowEmpty ? `<option value="">Umum / Tanpa Matkul</option>` : '') +
-        dataMatkul.map(m => `<option value="${m.id}">${escapeHtml(m.nama_matkul)}</option>`).join('');
+        dataMatkul.map(m => {
+          const prefix = m.semester ? `[S${m.semester}] ` : '';
+          return `<option value="${m.id}">${escapeHtml(prefix + m.nama_matkul)}</option>`;
+        }).join('');
     }
 
     function openModal(type) {
@@ -929,7 +1656,10 @@
       } else if (type === 'matkul') {
         title.textContent = 'Tambah Mata Kuliah';
         form.innerHTML = `
-          <div><label class="text-[12px] font-medium text-apple-sub">Nama Mata Kuliah</label><input name="nama_matkul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="text-[12px] font-medium text-apple-sub">Sem.</label><input name="semester" type="number" min="1" max="8" value="4" required class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+            <div class="col-span-3"><label class="text-[12px] font-medium text-apple-sub">Nama Mata Kuliah</label><input name="nama_matkul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+          </div>
           <div><label class="text-[12px] font-medium text-apple-sub">Nama Dosen</label><input name="nama_dosen" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="text-[12px] font-medium text-apple-sub">Hari</label><input name="hari" placeholder="Senin" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
@@ -995,6 +1725,8 @@
       if (modalType === 'pengumuman') {
         obj.matkul_id = obj.matkul_id ? Number(obj.matkul_id) : null;
         obj.penting = fd.get('penting') === 'on';
+      } else if (modalType === 'matkul') {
+        obj.semester = obj.semester ? Number(obj.semester) : null;
       } else if (modalType === 'materi') {
         obj.matkul_id = Number(obj.matkul_id);
         obj.pertemuan = obj.pertemuan ? Number(obj.pertemuan) : null;
@@ -1022,8 +1754,19 @@
       await loadAllData();
     }
 
+    // Keyboard shortcut Escape to close modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('reader-overlay').classList.contains('hidden')) {
+          closeReaderModal();
+        } else if (!document.getElementById('modal-overlay').classList.contains('hidden')) {
+          closeModal();
+        }
+      }
+    });
+
     // =====================================================
-    // 13. INIT
+    // 15. INIT
     // =====================================================
     (async () => {
       const { data: { session } } = await sb.auth.getSession();
