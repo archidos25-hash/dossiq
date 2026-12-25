@@ -85,6 +85,10 @@
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- Ekstraksi Dokumen Tugas Sementara (.docx & .xlsx) di Browser -->
+  <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
   <style>
     html, body {
       max-width: 100%;
@@ -461,12 +465,25 @@
           <div id="ai-messages" class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 w-full min-w-0"></div>
 
           <!-- Input Area -->
-          <div class="border-t border-black/[0.06] dark:border-white/[0.09] bg-white/95 dark:bg-apple-darkCard/95 p-3 sm:p-4 shrink-0">
-            <form id="ai-form" onsubmit="handleAiSubmit(event)" class="flex items-end gap-2.5 min-w-0">
+          <div class="border-t border-black/[0.06] dark:border-white/[0.09] bg-white/95 dark:bg-apple-darkCard/95 p-3 sm:p-4 shrink-0 space-y-2.5">
+            <!-- Preview Lampiran Foto / File Tugas Sementara -->
+            <div id="ai-attachment-preview" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+            <form id="ai-form" onsubmit="handleAiSubmit(event)" class="flex items-end gap-2 min-w-0">
+              <input id="ai-file-input" type="file" multiple
+                accept="image/*,.pdf,.docx,.xlsx,.xls,.txt,.csv,.md,.json"
+                onchange="handleAiFileSelect(event)"
+                class="hidden" />
+              <button id="ai-attach-btn" type="button" onclick="triggerAiFilePicker()"
+                title="Lampirkan foto atau file tugas (maks. 4)" aria-label="Lampirkan foto atau file tugas"
+                class="w-10 h-10 rounded-full bg-[#EFEFF4] dark:bg-apple-darkSurface hover:bg-[#E5E5EA] dark:hover:bg-apple-darkHover active:scale-95 disabled:opacity-45 disabled:active:scale-100 text-apple-ink dark:text-apple-darkInk flex items-center justify-center shrink-0 transition">
+                <i class="ph-bold ph-plus text-[18px]"></i>
+              </button>
               <textarea id="ai-input" rows="1"
-                placeholder="Tanyakan materi kuliah, konsep, dan regulasi..."
+                placeholder="Tanyakan materi, regulasi, atau lampirkan soal..."
                 oninput="autoResizeTextarea(this)"
                 onkeydown="handleAiKeydown(event)"
+                onpaste="handleAiPaste(event)"
                 class="apple-input flex-1 min-w-0 px-4 py-2.5 rounded-[18px] text-[14px] placeholder:text-apple-muted dark:placeholder:text-apple-darkMuted resize-none max-h-32 leading-relaxed"></textarea>
               <button id="ai-send-btn" type="submit" aria-label="Kirim pertanyaan"
                 class="w-10 h-10 rounded-full bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover active:scale-95 disabled:opacity-45 disabled:active:scale-100 text-white flex items-center justify-center shrink-0 transition shadow-sm">
@@ -678,6 +695,13 @@
     const AI_ENDPOINT = `${SUPABASE_URL}/functions/v1/tanya-dossiq`;
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Batas lampiran sementara (sinkron dengan Edge Function tanya-dossiq)
+    const MAX_AI_ATTACHMENTS = 4;
+    const MAX_PDF_BYTES = 4 * 1024 * 1024;
+    const MAX_IMAGE_RAW_BYTES = 15 * 1024 * 1024;
+    const MAX_DOC_BYTES = 8 * 1024 * 1024;
+    const MAX_TEXT_ATTACHMENT_CHARS = 30000;
+
     // 76 kode 2-digit NIM terakhir yang sah (Angkatan 2025)
     const VALID_NIMS = [
       '01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19',
@@ -709,8 +733,11 @@
     // AI Chat & History State (Supabase Synced)
     let aiConversations = []; // [{ id, title, semester, matkul_id, updated_at, created_at }]
     let currentConversationId = null;
-    let aiMessages = []; // [{ id?, role: 'user'|'model', text, sources?: [], web_sources?: [], isError?: boolean }]
+    let aiMessages = []; // [{ id?, role: 'user'|'model', text, attachmentsMeta?: [], isError?: boolean }]
+    let aiPendingAttachments = []; // [{ id, name, mime_type, type: 'image'|'pdf'|'text', data_url?, text_content?, extLabel, sizeLabel }]
     let aiLoading = false;
+    let aiLoadingLabel = 'Mencari di materi kuliah & internet...';
+    let aiProcessingFiles = false;
     let aiHistoryLoading = false;
 
     let dataMatkul = [];
@@ -802,6 +829,12 @@
       return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
 
+    function formatFileSize(bytes) {
+      if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
     function formatBirthdayReadable(mmdd) {
       if (!mmdd || !mmdd.includes('-')) return mmdd || '';
       const [m, d] = mmdd.split('-').map(Number);
@@ -841,15 +874,6 @@
       if (docsMatch) return `https://docs.google.com/${docsMatch[1]}/d/${docsMatch[2]}/preview`;
 
       return str;
-    }
-
-    function extractDisplayDomain(url, fallbackDomain = '') {
-      if (fallbackDomain) return fallbackDomain.replace(/^www\./, '');
-      try {
-        return new URL(url).hostname.replace(/^www\./, '');
-      } catch (_) {
-        return 'web';
-      }
     }
 
     function makeChatTitle(question) {
@@ -1060,6 +1084,7 @@
       aiConversations = [];
       currentConversationId = null;
       aiMessages = [];
+      clearAiAttachments();
       closeAiHistoryDrawer();
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('auth-view').classList.remove('hidden');
@@ -1489,22 +1514,6 @@
       );
     }
 
-    function openReaderByAiSource(msgIdx, srcIdx) {
-      const src = aiMessages[msgIdx]?.sources?.[srcIdx];
-      if (!src || !src.link_baca) return showToast('Tautan baca belum tersedia', true);
-      const matchedMatkul = dataMatkul.find(
-        m => (m.nama_matkul || '').toLowerCase() === (src.nama_matkul || '').toLowerCase()
-      );
-      openReaderModal(
-        src.judul_materi || 'Dokumen Materi',
-        src.nama_matkul || 'Materi Kuliah',
-        src.semester ? Number(src.semester) : null,
-        matchedMatkul ? matchedMatkul.id : null,
-        src.link_baca,
-        ''
-      );
-    }
-
     function openReaderModal(title, matkulName, semester, matkulId, url, downloadUrl = '') {
       if (!url) return showToast('Tautan baca belum tersedia', true);
       currentReaderMeta = { title, matkulName, semester, matkulId, url };
@@ -1553,6 +1562,7 @@
       if (aiMessages.length > 0 || currentConversationId) {
         currentConversationId = null;
         aiMessages = [];
+        clearAiAttachments();
         updateAiHeaderSubtitle();
         renderAiMessages();
         renderAiHistoryList();
@@ -1578,7 +1588,335 @@
     }
 
     // =====================================================
-    // 12. TANYA AI + RIWAYAT PERCAKAPAN SINKRON SUPABASE
+    // 12. LAMPIRAN SEMENTARA TANYA AI (TOMBOL "+")
+    // =====================================================
+    function triggerAiFilePicker() {
+      if (aiLoading || aiProcessingFiles) return;
+      if (aiPendingAttachments.length >= MAX_AI_ATTACHMENTS) {
+        showToast(`Maksimal ${MAX_AI_ATTACHMENTS} lampiran per pesan`, true);
+        return;
+      }
+      const input = document.getElementById('ai-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressImageToDataUrl(file, maxDim = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca gambar'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak valid'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = Math.min(maxDim / width, maxDim / height);
+              width = Math.max(1, Math.round(width * scale));
+              height = Math.max(1, Math.round(height * scale));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve({ dataUrl: String(reader.result || ''), mimeType: file.type || 'image/jpeg' });
+              return;
+            }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl: compressed, mimeType: 'image/jpeg' });
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractDocxInBrowser(file) {
+      if (!window.mammoth) {
+        throw new Error('Pustaka pembaca DOCX belum termuat. Coba muat ulang halaman.');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await window.mammoth.extractRawText({ arrayBuffer });
+      return String(result?.value || '').trim();
+    }
+
+    async function extractExcelInBrowser(file) {
+      if (!window.XLSX) {
+        throw new Error('Pustaka pembaca Excel belum termuat. Coba muat ulang halaman.');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const wb = window.XLSX.read(arrayBuffer, { type: 'array' });
+      const parts = [];
+      for (const sheetName of wb.SheetNames) {
+        const ws = wb.Sheets[sheetName];
+        const csv = window.XLSX.utils.sheet_to_csv(ws, { blankrows: false }).trim();
+        if (csv) {
+          parts.push(`Sheet ${sheetName}:\n${csv}`);
+        }
+      }
+      return parts.join('\n\n').trim();
+    }
+
+    async function processIncomingAiFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      const remaining = MAX_AI_ATTACHMENTS - aiPendingAttachments.length;
+      if (remaining <= 0) {
+        showToast(`Maksimal ${MAX_AI_ATTACHMENTS} lampiran per pesan`, true);
+        return;
+      }
+
+      const selected = files.slice(0, remaining);
+      if (files.length > remaining) {
+        showToast(`Hanya ${remaining} file pertama yang ditambahkan (maks. ${MAX_AI_ATTACHMENTS})`, true);
+      }
+
+      aiProcessingFiles = true;
+      const attachBtn = document.getElementById('ai-attach-btn');
+      if (attachBtn) attachBtn.disabled = true;
+
+      let addedCount = 0;
+
+      for (const file of selected) {
+        const name = file.name || `lampiran-${Date.now()}`;
+        const lower = name.toLowerCase();
+        const mime = (file.type || '').toLowerCase();
+        const itemId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        try {
+          // 1. Foto / Screenshot
+          if (mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+            if (file.size > MAX_IMAGE_RAW_BYTES) {
+              showToast(`"${name}" terlalu besar (maks. 15 MB)`, true);
+              continue;
+            }
+            const { dataUrl, mimeType } = await compressImageToDataUrl(file);
+            aiPendingAttachments.push({
+              id: itemId,
+              name,
+              mime_type: mimeType,
+              type: 'image',
+              data_url: dataUrl,
+              extLabel: 'FOTO',
+              sizeLabel: formatFileSize(file.size)
+            });
+            addedCount++;
+            continue;
+          }
+
+          // 2. Dokumen PDF
+          if (mime === 'application/pdf' || lower.endsWith('.pdf')) {
+            if (file.size > MAX_PDF_BYTES) {
+              showToast(`"${name}" melebihi batas 4 MB untuk PDF`, true);
+              continue;
+            }
+            const dataUrl = await readFileAsDataUrl(file);
+            aiPendingAttachments.push({
+              id: itemId,
+              name,
+              mime_type: 'application/pdf',
+              type: 'pdf',
+              data_url: dataUrl,
+              extLabel: 'PDF',
+              sizeLabel: formatFileSize(file.size)
+            });
+            addedCount++;
+            continue;
+          }
+
+          // 3. Word (.docx)
+          if (lower.endsWith('.docx') || mime.includes('wordprocessingml')) {
+            if (file.size > MAX_DOC_BYTES) {
+              showToast(`"${name}" melebihi batas 8 MB`, true);
+              continue;
+            }
+            const text = await extractDocxInBrowser(file);
+            if (!text) {
+              showToast(`Tidak ada teks yang bisa dibaca di "${name}"`, true);
+              continue;
+            }
+            aiPendingAttachments.push({
+              id: itemId,
+              name,
+              mime_type: 'text/plain',
+              type: 'text',
+              text_content: text.slice(0, MAX_TEXT_ATTACHMENT_CHARS),
+              extLabel: 'DOCX',
+              sizeLabel: formatFileSize(file.size)
+            });
+            addedCount++;
+            continue;
+          }
+
+          // 4. Excel (.xlsx / .xls)
+          if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || mime.includes('spreadsheetml') || mime.includes('ms-excel')) {
+            if (file.size > MAX_DOC_BYTES) {
+              showToast(`"${name}" melebihi batas 8 MB`, true);
+              continue;
+            }
+            const text = await extractExcelInBrowser(file);
+            if (!text) {
+              showToast(`Tidak ada data yang bisa dibaca di "${name}"`, true);
+              continue;
+            }
+            aiPendingAttachments.push({
+              id: itemId,
+              name,
+              mime_type: 'text/plain',
+              type: 'text',
+              text_content: text.slice(0, MAX_TEXT_ATTACHMENT_CHARS),
+              extLabel: 'XLSX',
+              sizeLabel: formatFileSize(file.size)
+            });
+            addedCount++;
+            continue;
+          }
+
+          // 5. File Teks / CSV / Markdown / JSON
+          if (mime.startsWith('text/') || /\.(txt|csv|md|json)$/i.test(lower)) {
+            if (file.size > MAX_DOC_BYTES) {
+              showToast(`"${name}" melebihi batas 8 MB`, true);
+              continue;
+            }
+            const text = (await file.text()).trim();
+            if (!text) {
+              showToast(`File "${name}" kosong`, true);
+              continue;
+            }
+            const extMatch = lower.match(/\.([a-z0-9]+)$/);
+            aiPendingAttachments.push({
+              id: itemId,
+              name,
+              mime_type: 'text/plain',
+              type: 'text',
+              text_content: text.slice(0, MAX_TEXT_ATTACHMENT_CHARS),
+              extLabel: (extMatch ? extMatch[1] : 'TXT').toUpperCase(),
+              sizeLabel: formatFileSize(file.size)
+            });
+            addedCount++;
+            continue;
+          }
+
+          showToast(`Format "${name}" belum didukung. Gunakan foto, PDF, DOCX, XLSX, atau TXT.`, true);
+        } catch (err) {
+          showToast(err?.message || `Gagal memproses "${name}"`, true);
+        }
+      }
+
+      aiProcessingFiles = false;
+      if (attachBtn && !aiLoading) attachBtn.disabled = false;
+      renderAiAttachmentPreview();
+
+      if (addedCount > 0) {
+        showToast(`${addedCount} lampiran siap dikirim`);
+        const input = document.getElementById('ai-input');
+        if (input) input.focus();
+      }
+    }
+
+    function handleAiFileSelect(e) {
+      if (e?.target?.files?.length) {
+        processIncomingAiFiles(e.target.files);
+      }
+    }
+
+    function handleAiPaste(e) {
+      const items = Array.from(e?.clipboardData?.items || []);
+      const imageFiles = items
+        .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+        .map(item => item.getAsFile())
+        .filter(Boolean);
+
+      if (imageFiles.length > 0) {
+        e.preventDefault();
+        processIncomingAiFiles(imageFiles);
+      }
+    }
+
+    function removeAiAttachment(attId) {
+      aiPendingAttachments = aiPendingAttachments.filter(a => a.id !== attId);
+      renderAiAttachmentPreview();
+    }
+
+    function clearAiAttachments() {
+      aiPendingAttachments = [];
+      const fileInput = document.getElementById('ai-file-input');
+      if (fileInput) fileInput.value = '';
+      renderAiAttachmentPreview();
+    }
+
+    function getAttachmentBadgeStyle(extLabel) {
+      if (extLabel === 'PDF') return { bg: 'bg-apple-red/12 dark:bg-apple-red/20 text-apple-red', icon: 'ph-file-pdf' };
+      if (extLabel === 'DOCX') return { bg: 'bg-apple-blue/12 dark:bg-apple-darkBlue/20 text-apple-blue dark:text-apple-darkBlue', icon: 'ph-file-doc' };
+      if (extLabel === 'XLSX') return { bg: 'bg-apple-green/12 dark:bg-apple-green/20 text-[#248A3D] dark:text-[#30D158]', icon: 'ph-file-xls' };
+      return { bg: 'bg-black/[0.06] dark:bg-white/[0.10] text-apple-sub dark:text-apple-darkSub', icon: 'ph-file-text' };
+    }
+
+    function renderAiAttachmentPreview() {
+      const bar = document.getElementById('ai-attachment-preview');
+      if (!bar) return;
+
+      if (aiPendingAttachments.length === 0) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      bar.innerHTML = aiPendingAttachments.map(att => {
+        if (att.type === 'image' && att.data_url) {
+          return `
+            <div class="shrink-0 flex items-center gap-2 pl-1.5 pr-2 py-1.5 rounded-[13px] bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.07] dark:border-white/[0.09] max-w-[215px]">
+              <img src="${att.data_url}" alt="${escapeHtml(att.name)}" class="w-9 h-9 rounded-[8px] object-cover shrink-0 border border-black/[0.06] dark:border-white/[0.10]" />
+              <div class="min-w-0 flex-1">
+                <div class="text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(att.name)}</div>
+                <div class="text-[10.5px] text-apple-muted dark:text-apple-darkMuted">${att.extLabel} · ${att.sizeLabel}</div>
+              </div>
+              <button type="button" onclick="removeAiAttachment('${att.id}')" aria-label="Hapus lampiran"
+                class="w-5 h-5 rounded-full bg-black/[0.07] dark:bg-white/[0.12] hover:bg-apple-red/15 hover:text-apple-red text-apple-sub dark:text-apple-darkSub flex items-center justify-center shrink-0 transition">
+                <i class="ph-bold ph-x text-[10px]"></i>
+              </button>
+            </div>
+          `;
+        }
+
+        const badge = getAttachmentBadgeStyle(att.extLabel);
+        return `
+          <div class="shrink-0 flex items-center gap-2 pl-2 pr-2 py-1.5 rounded-[13px] bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.07] dark:border-white/[0.09] max-w-[225px]">
+            <div class="w-8 h-8 rounded-[8px] ${badge.bg} flex items-center justify-center shrink-0">
+              <i class="ph-fill ${badge.icon} text-[17px]"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(att.name)}</div>
+              <div class="text-[10.5px] text-apple-muted dark:text-apple-darkMuted">${att.extLabel} · ${att.sizeLabel}</div>
+            </div>
+            <button type="button" onclick="removeAiAttachment('${att.id}')" aria-label="Hapus lampiran"
+              class="w-5 h-5 rounded-full bg-black/[0.07] dark:bg-white/[0.12] hover:bg-apple-red/15 hover:text-apple-red text-apple-sub dark:text-apple-darkSub flex items-center justify-center shrink-0 transition">
+              <i class="ph-bold ph-x text-[10px]"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================
+    // 13. TANYA AI + RIWAYAT PERCAKAPAN SINKRON SUPABASE
     // =====================================================
     function updateAiHeaderSubtitle() {
       const el = document.getElementById('ai-active-subtitle');
@@ -1685,6 +2023,7 @@
       if (aiLoading) return;
       const conv = aiConversations.find(c => c.id === convId);
       currentConversationId = convId;
+      clearAiAttachments();
       closeAiHistoryDrawer();
       updateAiHeaderSubtitle();
       renderAiHistoryList();
@@ -1714,7 +2053,7 @@
 
       const { data, error } = await sb
         .from('ai_messages')
-        .select('id, role, content, sources, web_sources, is_error, created_at')
+        .select('id, role, content, is_error, created_at')
         .eq('conversation_id', convId)
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: true });
@@ -1727,8 +2066,6 @@
           id: row.id,
           role: row.role,
           text: row.content,
-          sources: Array.isArray(row.sources) ? row.sources : [],
-          web_sources: Array.isArray(row.web_sources) ? row.web_sources : [],
           isError: Boolean(row.is_error)
         }));
       }
@@ -1739,6 +2076,7 @@
       if (aiLoading) return;
       currentConversationId = null;
       aiMessages = [];
+      clearAiAttachments();
       if (fromDrawer) closeAiHistoryDrawer();
       updateAiHeaderSubtitle();
       renderAiHistoryList();
@@ -1768,6 +2106,7 @@
       if (currentConversationId === convId) {
         currentConversationId = null;
         aiMessages = [];
+        clearAiAttachments();
         updateAiHeaderSubtitle();
         renderAiMessages();
       }
@@ -1777,7 +2116,6 @@
 
     async function ensureConversationForQuestion(question, semester, matkulId) {
       if (currentConversationId) {
-        // Pindahkan ke urutan teratas secara lokal
         const idx = aiConversations.findIndex(c => c.id === currentConversationId);
         if (idx >= 0) {
           const updated = { ...aiConversations[idx], updated_at: new Date().toISOString() };
@@ -1812,15 +2150,15 @@
       return data.id;
     }
 
-    async function saveAiMessageToDb(convId, role, content, sources = [], webSources = [], isError = false) {
+    async function saveAiMessageToDb(convId, role, content, isError = false) {
       if (!convId || !currentUser) return;
       const { error } = await sb.from('ai_messages').insert([{
         conversation_id: convId,
         user_id: currentUser.id,
         role,
         content,
-        sources: Array.isArray(sources) ? sources : [],
-        web_sources: Array.isArray(webSources) ? webSources : [],
+        sources: [],
+        web_sources: [],
         is_error: Boolean(isError)
       }]);
       if (error) {
@@ -1888,7 +2226,7 @@
             </div>
             <h3 class="text-[17px] font-semibold text-apple-ink dark:text-apple-darkInk tracking-tight">Asisten Belajar Dossiq</h3>
             <p class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-1 leading-relaxed">
-              Gabungkan arsip materi kuliah Angkatan 2025 dengan pencarian internet dan regulasi resmi. Riwayat chat otomatis tersimpan lintas perangkat.
+              Tanyakan materi kuliah Angkatan 2025, regulasi resmi, atau unggah foto dan file tugas sementara lewat tombol <strong>+</strong>.
             </p>
             <div class="w-full grid gap-2 mt-5">
               ${AI_SUGGESTIONS.map((s, idx) => `
@@ -1904,87 +2242,48 @@
         return;
       }
 
-      let html = aiMessages.map((msg, msgIdx) => {
+      let html = aiMessages.map((msg) => {
         if (msg.role === 'user') {
+          const attMeta = Array.isArray(msg.attachmentsMeta) ? msg.attachmentsMeta : [];
+          const attHtml = attMeta.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5 ${msg.text ? 'mb-2' : ''}">
+              ${attMeta.map(att => {
+                if (att.type === 'image' && att.previewUrl) {
+                  return `
+                    <div class="flex items-center gap-1.5 bg-white/18 rounded-[10px] p-1 pr-2.5 max-w-full">
+                      <img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" class="w-8 h-8 rounded-[7px] object-cover shrink-0" />
+                      <span class="text-[11.5px] font-medium text-white truncate max-w-[160px]">${escapeHtml(att.name)}</span>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="flex items-center gap-1.5 bg-white/18 rounded-[10px] px-2.5 py-1.5 max-w-full">
+                    <i class="ph-fill ph-paperclip text-xs shrink-0"></i>
+                    <span class="text-[11.5px] font-medium text-white truncate max-w-[180px]">${escapeHtml(att.name)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : '';
+
+          const textHtml = msg.text
+            ? `<div class="whitespace-pre-line break-words [overflow-wrap:anywhere]">${escapeHtml(msg.text)}</div>`
+            : '';
+
           return `
             <div class="flex justify-end w-full min-w-0">
-              <div class="max-w-[88%] sm:max-w-[75%] min-w-0 px-4 py-2.5 rounded-[20px] rounded-br-[6px] bg-apple-blue dark:bg-apple-darkBlue text-white text-[14px] leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere] shadow-sm">
-                ${escapeHtml(msg.text)}
+              <div class="max-w-[88%] sm:max-w-[75%] min-w-0 px-4 py-2.5 rounded-[20px] rounded-br-[6px] bg-apple-blue dark:bg-apple-darkBlue text-white text-[14px] leading-relaxed shadow-sm">
+                ${attHtml}
+                ${textHtml}
               </div>
             </div>
           `;
         }
 
-        const hasMateriSources = Array.isArray(msg.sources) && msg.sources.length > 0;
-        const hasWebSources = Array.isArray(msg.web_sources) && msg.web_sources.length > 0;
-
-        const materiSourcesHtml = hasMateriSources ? `
-          <div class="mt-3.5 pt-3 border-t border-black/[0.07] dark:border-white/[0.10] min-w-0">
-            <div class="text-[11px] font-semibold text-apple-muted dark:text-apple-darkMuted uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <i class="ph ph-books text-xs"></i> Sumber Materi (${msg.sources.length})
-            </div>
-            <div class="grid gap-1.5 min-w-0">
-              ${msg.sources.map((src, srcIdx) => {
-                const semNum = src.semester ? Number(src.semester) : null;
-                const matchPct = src.similarity ? Math.round(src.similarity * 100) : null;
-
-                if (src.link_baca) {
-                  return `
-                    <button type="button" onclick="openReaderByAiSource(${msgIdx}, ${srcIdx})"
-                      class="w-full min-w-0 max-w-full text-left px-3 py-2.5 rounded-[12px] bg-white dark:bg-apple-darkCard border border-black/[0.06] dark:border-white/[0.08] hover:border-apple-blue/40 dark:hover:border-apple-darkBlue/50 transition flex items-center justify-between gap-2.5 overflow-hidden">
-                      <div class="min-w-0 flex-1 overflow-hidden">
-                        <div class="text-[11px] font-medium text-apple-blue dark:text-apple-darkBlue truncate">
-                          ${semNum ? `Sem ${semNum} · ` : ''}${escapeHtml(src.nama_matkul || 'Materi Kuliah')}
-                        </div>
-                        <div class="text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(src.judul_materi || 'Dokumen')}</div>
-                      </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        ${matchPct ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-apple-bg dark:bg-apple-darkSurface text-apple-sub dark:text-apple-darkSub">${matchPct}%</span>` : ''}
-                        <i class="ph ph-book-open text-apple-blue dark:text-apple-darkBlue text-sm"></i>
-                      </div>
-                    </button>
-                  `;
-                }
-                return `
-                  <div class="w-full min-w-0 px-3 py-2.5 rounded-[12px] bg-white dark:bg-apple-darkCard border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
-                    <div class="text-[11px] font-medium text-apple-sub dark:text-apple-darkSub truncate">${semNum ? `Sem ${semNum} · ` : ''}${escapeHtml(src.nama_matkul || 'Materi Kuliah')}</div>
-                    <div class="text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(src.judul_materi || 'Dokumen')}</div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : '';
-
-        const webSourcesHtml = hasWebSources ? `
-          <div class="mt-3 pt-3 border-t border-black/[0.07] dark:border-white/[0.10] min-w-0">
-            <div class="text-[11px] font-semibold text-apple-muted dark:text-apple-darkMuted uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <i class="ph ph-globe text-xs"></i> Sumber Web (${msg.web_sources.length})
-            </div>
-            <div class="grid gap-1.5 min-w-0">
-              ${msg.web_sources.map(ws => {
-                const domain = extractDisplayDomain(ws.url, ws.domain);
-                return `
-                  <a href="${escapeHtml(ws.url)}" target="_blank" rel="noopener noreferrer"
-                    class="w-full min-w-0 max-w-full text-left px-3 py-2.5 rounded-[12px] bg-white dark:bg-apple-darkCard border border-black/[0.06] dark:border-white/[0.08] hover:border-apple-blue/40 dark:hover:border-apple-darkBlue/50 transition flex items-center justify-between gap-2.5 overflow-hidden">
-                    <div class="min-w-0 flex-1 overflow-hidden">
-                      <div class="text-[11px] font-medium text-apple-sub dark:text-apple-darkSub truncate">${escapeHtml(domain)}</div>
-                      <div class="text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(ws.title || domain)}</div>
-                    </div>
-                    <i class="ph ph-arrow-square-out text-apple-muted dark:text-apple-darkMuted text-sm shrink-0"></i>
-                  </a>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : '';
-
         return `
           <div class="flex justify-start w-full min-w-0">
             <div class="w-full sm:w-auto sm:max-w-[85%] min-w-0 px-4 py-3.5 rounded-[20px] rounded-bl-[6px] overflow-hidden ${msg.isError ? 'bg-apple-red/[0.08] dark:bg-apple-red/[0.15] text-apple-red border border-apple-red/20' : 'bg-[#F5F5F7] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk'} text-[14px]">
               <div class="${msg.isError ? 'leading-relaxed break-words' : 'ai-prose'}">${msg.isError ? escapeHtml(msg.text) : renderSafeMarkdown(msg.text)}</div>
-              ${materiSourcesHtml}
-              ${webSourcesHtml}
             </div>
           </div>
         `;
@@ -1999,7 +2298,7 @@
                 <span class="typing-dot w-1.5 h-1.5 rounded-full bg-apple-blue dark:bg-apple-darkBlue inline-block"></span>
                 <span class="typing-dot w-1.5 h-1.5 rounded-full bg-apple-blue dark:bg-apple-darkBlue inline-block"></span>
               </div>
-              <span>Mencari di materi kuliah & internet...</span>
+              <span>${escapeHtml(aiLoadingLabel)}</span>
             </div>
           </div>
         `;
@@ -2011,34 +2310,65 @@
 
     async function handleAiSubmit(e) {
       e.preventDefault();
-      if (aiLoading) return;
+      if (aiLoading || aiProcessingFiles) return;
 
       const input = document.getElementById('ai-input');
       const sendBtn = document.getElementById('ai-send-btn');
+      const attachBtn = document.getElementById('ai-attach-btn');
       const question = input.value.trim();
-      if (!question) return;
+
+      if (!question && aiPendingAttachments.length === 0) return;
 
       const semVal = document.getElementById('ai-filter-semester').value;
       const mkVal = document.getElementById('ai-filter-matkul').value;
       const semNum = semVal === 'all' ? null : Number(semVal);
       const mkNum = mkVal === 'all' ? null : Number(mkVal);
 
+      const currentAttachments = [...aiPendingAttachments];
+      const attachmentsPayload = currentAttachments.map(a => ({
+        name: a.name,
+        mime_type: a.mime_type,
+        type: a.type,
+        ...(a.data_url ? { data_url: a.data_url } : {}),
+        ...(a.text_content ? { text_content: a.text_content } : {})
+      }));
+      const attachmentsMeta = currentAttachments.map(a => ({
+        name: a.name,
+        type: a.type,
+        previewUrl: a.type === 'image' ? a.data_url : null
+      }));
+
       const historyPayload = aiMessages
         .filter(m => !m.isError)
         .slice(-6)
         .map(m => ({ role: m.role, text: m.text }));
 
-      aiMessages.push({ role: 'user', text: question });
+      const attNamesLabel = currentAttachments.map(a => a.name).join(', ');
+      const savedUserText = question
+        ? (attNamesLabel ? `${question}\n\n[Lampiran: ${attNamesLabel}]` : question)
+        : `[Lampiran: ${attNamesLabel}]`;
+
+      aiMessages.push({
+        role: 'user',
+        text: question,
+        attachmentsMeta
+      });
+
       input.value = '';
       autoResizeTextarea(input);
+      clearAiAttachments();
 
       aiLoading = true;
+      aiLoadingLabel = currentAttachments.length > 0
+        ? 'Membaca lampiran & mencari materi...'
+        : 'Mencari di materi kuliah & internet...';
       sendBtn.disabled = true;
+      if (attachBtn) attachBtn.disabled = true;
       renderAiMessages();
 
-      // Buat sesi obrolan di Supabase jika baru, lalu simpan pesan pengguna
-      const convId = await ensureConversationForQuestion(question, semNum, mkNum);
-      await saveAiMessageToDb(convId, 'user', question, [], [], false);
+      const convTitleSeed = question || (currentAttachments[0]?.name ? `Lampiran: ${currentAttachments[0].name}` : 'Lampiran Tugas');
+      const convId = await ensureConversationForQuestion(convTitleSeed, semNum, mkNum);
+      await saveAiMessageToDb(convId, 'user', savedUserText, false);
 
       try {
         const res = await fetch(AI_ENDPOINT, {
@@ -2052,7 +2382,8 @@
             question,
             semester: semNum,
             matkul_id: mkNum,
-            history: historyPayload
+            history: historyPayload,
+            attachments: attachmentsPayload
           })
         });
 
@@ -2062,17 +2393,12 @@
         }
 
         const answerText = data.answer || 'Tidak ada jawaban yang diterima.';
-        const sourcesArr = Array.isArray(data.sources) ? data.sources : [];
-        const webSourcesArr = Array.isArray(data.web_sources) ? data.web_sources : [];
-
         aiMessages.push({
           role: 'model',
-          text: answerText,
-          sources: sourcesArr,
-          web_sources: webSourcesArr
+          text: answerText
         });
 
-        await saveAiMessageToDb(convId, 'model', answerText, sourcesArr, webSourcesArr, false);
+        await saveAiMessageToDb(convId, 'model', answerText, false);
       } catch (err) {
         aiMessages.push({
           role: 'model',
@@ -2082,12 +2408,13 @@
       } finally {
         aiLoading = false;
         sendBtn.disabled = false;
+        if (attachBtn) attachBtn.disabled = false;
         renderAiMessages();
       }
     }
 
     // =====================================================
-    // 13. RENDER & TOGGLE: TUGAS
+    // 14. RENDER & TOGGLE: TUGAS
     // =====================================================
     function setTugasFilter(f) {
       tugasFilter = f;
@@ -2205,7 +2532,7 @@
     }
 
     // =====================================================
-    // 14. RENDER: MAHASISWA ANGKATAN 2025
+    // 15. RENDER: MAHASISWA ANGKATAN 2025
     // =====================================================
     function renderMahasiswa() {
       const q = document.getElementById('search-mahasiswa').value.trim().toLowerCase();
@@ -2247,7 +2574,7 @@
     }
 
     // =====================================================
-    // 15. MODAL ADMIN (Tambah Data)
+    // 16. MODAL ADMIN (Tambah Data)
     // =====================================================
     function matkulOptionsHtml(allowEmpty = false) {
       return (allowEmpty ? `<option value="">Umum (Tanpa Matkul)</option>` : '') +
@@ -2387,7 +2714,7 @@
     });
 
     // =====================================================
-    // 16. INIT
+    // 17. INIT
     // =====================================================
     (async () => {
       applyThemeUI();
