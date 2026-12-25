@@ -4,16 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Dossiq</title>
-  <meta name="description" content="Dossiq — Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman." />
+  <meta name="description" content="Dossiq - Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman." />
   <meta id="meta-theme-color" name="theme-color" content="#F5F5F7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Dossiq" />
+
+  <!-- Icons & Web App Manifest -->
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
 
   <!-- Open Graph -->
   <meta property="og:title" content="Dossiq" />
   <meta property="og:description" content="Jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman Angkatan 2025." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://archidos25-hash.github.io/dossiq/icon.png" />
 
   <!-- Anti-flash Theme Init -->
   <script>
@@ -220,17 +227,16 @@
   <!-- ===================================================== -->
   <section id="auth-view" class="relative min-h-screen flex flex-col justify-center items-center px-5 py-12 bg-apple-bg dark:bg-apple-darkBg transition-colors">
     <!-- Theme Toggle on Auth Screen -->
-    <button type="button" onclick="toggleTheme()" title="Ganti tema Gelap / Terang"
+    <button type="button" onclick="toggleTheme()" title="Ganti tema Gelap dan Terang"
       class="theme-toggle-btn fixed top-4 right-4 w-9 h-9 rounded-full bg-white/90 dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.12] text-apple-ink dark:text-apple-darkInk shadow-sm flex items-center justify-center hover:scale-105 active:scale-95 transition">
       <i class="theme-icon ph ph-moon text-[18px]"></i>
     </button>
 
     <div class="w-full max-w-[380px]">
-      <!-- Brand / Logo -->
+      <!-- Brand Logo -->
       <div class="text-center mb-8">
-        <!-- LOGO DOSSIQ: Nanti ganti div ini dengan <img src="logo.png" alt="Dossiq" class="w-16 h-16 mx-auto mb-4 rounded-[18px] object-contain" /> -->
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-[18px] bg-apple-ink dark:bg-white text-white dark:text-apple-ink mb-4 shadow-md">
-          <span class="text-2xl font-bold tracking-tight">D</span>
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-[18px] bg-white border border-black/[0.07] dark:border-white/[0.12] overflow-hidden mb-4 shadow-md">
+          <img src="icon.png" alt="Dossiq" class="w-full h-full object-cover" />
         </div>
         <h1 class="text-[28px] font-semibold tracking-tight text-apple-ink dark:text-apple-darkInk">Dossiq</h1>
       </div>
@@ -287,8 +293,8 @@
       <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <!-- LOGO DOSSIQ MINI -->
-          <div class="w-8 h-8 rounded-[9px] bg-apple-ink dark:bg-white text-white dark:text-apple-ink flex items-center justify-center shadow-sm shrink-0">
-            <span class="text-sm font-bold tracking-tight">D</span>
+          <div class="w-8 h-8 rounded-[9px] bg-white border border-black/[0.07] dark:border-white/[0.12] overflow-hidden flex items-center justify-center shadow-sm shrink-0">
+            <img src="icon.png" alt="Dossiq" class="w-full h-full object-cover" />
           </div>
           <div class="leading-none">
             <span class="font-semibold text-apple-ink dark:text-apple-darkInk text-[16px] tracking-tight">Dossiq</span>
@@ -313,7 +319,7 @@
           <span id="admin-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-apple-ink dark:bg-white text-white dark:text-apple-ink">
             Admin
           </span>
-          <button type="button" onclick="toggleTheme()" title="Ganti mode Gelap / Terang" aria-label="Ganti mode Gelap atau Terang"
+          <button type="button" onclick="toggleTheme()" title="Ganti mode Gelap dan Terang" aria-label="Ganti mode Gelap dan Terang"
             class="theme-toggle-btn w-8 h-8 rounded-full flex items-center justify-center text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
             <i class="theme-icon ph ph-moon text-[18px]"></i>
           </button>
@@ -369,7 +375,7 @@
         <div class="flex items-end justify-between gap-3">
           <div class="min-w-0">
             <h2 class="text-[26px] font-bold tracking-tight text-apple-ink dark:text-apple-darkInk leading-tight">Materi</h2>
-            <p id="materi-count" class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-0.5">Baca langsung di web atau unduh materi kuliah</p>
+            <p id="materi-count" class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-0.5">Baca langsung di web dan unduh materi kuliah</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button onclick="navigate('ai')" class="px-3.5 py-2 rounded-full bg-white dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.10] hover:border-apple-blue/40 text-apple-ink dark:text-apple-darkInk text-[13px] font-semibold flex items-center gap-1.5 transition shadow-sm">
@@ -396,7 +402,7 @@
           <div class="sm:col-span-7 relative">
             <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-apple-muted dark:text-apple-darkMuted text-[16px]"></i>
             <input id="search-materi" oninput="resetMateriLimit(); renderMateri()" type="text"
-              placeholder="Cari judul materi atau mata kuliah..."
+              placeholder="Cari judul materi dan mata kuliah..."
               class="w-full pl-10 pr-4 py-2.5 rounded-[12px] bg-[#E5E5EA]/70 dark:bg-apple-darkSurface focus:bg-white dark:focus:bg-apple-darkCard border border-transparent focus:border-apple-blue dark:focus:border-apple-darkBlue text-[14px] text-apple-ink dark:text-apple-darkInk placeholder:text-apple-muted dark:placeholder:text-apple-darkMuted outline-none transition" />
           </div>
         </div>
@@ -412,13 +418,22 @@
 
       <!-- SECTION: TANYA AI -->
       <section id="sec-ai" class="app-section hidden space-y-4 min-w-0">
-        <div class="flex items-end justify-between gap-3">
-          <div class="min-w-0">
-            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink dark:text-apple-darkInk leading-tight">Tanya AI</h2>
-            <p class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-0.5">Materi kuliah D4 Kearsipan + pencarian internet</p>
+        <!-- Header Tanya AI dengan Tombol Riwayat (garis tiga) + Obrolan Baru -->
+        <div class="flex items-center justify-between gap-2.5 min-w-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="openAiHistoryDrawer()" title="Riwayat Percakapan" aria-label="Buka Riwayat Percakapan"
+              class="w-10 h-10 rounded-[13px] bg-white dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.10] hover:border-apple-blue/40 text-apple-ink dark:text-apple-darkInk shadow-sm flex items-center justify-center shrink-0 transition active:scale-95">
+              <i class="ph-bold ph-list text-[19px]"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 class="text-[24px] sm:text-[26px] font-bold tracking-tight text-apple-ink dark:text-apple-darkInk leading-tight truncate">Tanya AI</h2>
+              <p id="ai-active-subtitle" class="text-[12.5px] text-apple-sub dark:text-apple-darkSub mt-0.5 truncate">Materi kuliah D4 Kearsipan + pencarian internet</p>
+            </div>
           </div>
-          <button id="ai-reset-btn" onclick="resetAiChat()" class="hidden px-3.5 py-1.5 rounded-full bg-white dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.10] hover:border-apple-red/40 hover:text-apple-red text-[12px] font-semibold text-apple-sub dark:text-apple-darkSub flex items-center gap-1.5 transition shrink-0">
-            <i class="ph ph-arrow-counter-clockwise text-sm"></i> Chat Baru
+          <button id="ai-new-chat-btn" type="button" onclick="startNewAiChat()" title="Obrolan Baru"
+            class="px-3.5 py-2 rounded-full bg-white dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.10] hover:border-apple-blue/40 hover:text-apple-blue dark:hover:text-apple-darkBlue text-[12px] font-semibold text-apple-ink dark:text-apple-darkInk flex items-center gap-1.5 shadow-sm transition shrink-0 active:scale-95">
+            <i class="ph-bold ph-note-pencil text-[15px]"></i>
+            <span class="hidden sm:inline">Obrolan Baru</span>
           </button>
         </div>
 
@@ -449,7 +464,7 @@
           <div class="border-t border-black/[0.06] dark:border-white/[0.09] bg-white/95 dark:bg-apple-darkCard/95 p-3 sm:p-4 shrink-0">
             <form id="ai-form" onsubmit="handleAiSubmit(event)" class="flex items-end gap-2.5 min-w-0">
               <textarea id="ai-input" rows="1"
-                placeholder="Tanyakan materi kuliah, konsep, atau regulasi..."
+                placeholder="Tanyakan materi kuliah, konsep, dan regulasi..."
                 oninput="autoResizeTextarea(this)"
                 onkeydown="handleAiKeydown(event)"
                 class="apple-input flex-1 min-w-0 px-4 py-2.5 rounded-[18px] text-[14px] placeholder:text-apple-muted dark:placeholder:text-apple-darkMuted resize-none max-h-32 leading-relaxed"></textarea>
@@ -498,7 +513,7 @@
         <!-- Apple Search Field -->
         <div class="relative">
           <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-apple-muted dark:text-apple-darkMuted text-[16px]"></i>
-          <input id="search-mahasiswa" oninput="renderMahasiswa()" type="text" placeholder="Cari nama atau NIM..."
+          <input id="search-mahasiswa" oninput="renderMahasiswa()" type="text" placeholder="Cari nama dan NIM..."
             class="w-full pl-10 pr-4 py-2.5 rounded-[12px] bg-[#E5E5EA]/70 dark:bg-apple-darkSurface focus:bg-white dark:focus:bg-apple-darkCard border border-transparent focus:border-apple-blue dark:focus:border-apple-darkBlue text-[14px] text-apple-ink dark:text-apple-darkInk placeholder:text-apple-muted dark:placeholder:text-apple-darkMuted outline-none transition" />
         </div>
 
@@ -530,6 +545,63 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- DRAWER RIWAYAT PERCAKAPAN AI (Sinkron Supabase)       -->
+  <!-- ===================================================== -->
+  <div id="ai-history-overlay" onclick="if (event.target === this) closeAiHistoryDrawer()"
+    class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-sm transition-opacity duration-200">
+    <aside id="ai-history-panel"
+      class="w-[84vw] max-w-[320px] h-full bg-white dark:bg-[#141416] border-r border-black/[0.08] dark:border-white/[0.10] shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-200 ease-out">
+      <!-- Drawer Header -->
+      <div class="px-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-[8px] bg-white border border-black/[0.07] dark:border-white/[0.12] overflow-hidden shrink-0">
+            <img src="icon.png" alt="Dossiq" class="w-full h-full object-cover" />
+          </div>
+          <span class="font-semibold text-[15px] text-apple-ink dark:text-apple-darkInk tracking-tight truncate">Riwayat Chat</span>
+        </div>
+        <button type="button" onclick="closeAiHistoryDrawer()" aria-label="Tutup panel riwayat"
+          class="w-8 h-8 rounded-full bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white flex items-center justify-center transition">
+          <i class="ph-bold ph-x text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Tombol Obrolan Baru -->
+      <div class="p-3 shrink-0">
+        <button type="button" onclick="startNewAiChat(true)"
+          class="w-full px-3.5 py-2.5 rounded-[14px] bg-apple-bg dark:bg-apple-darkSurface hover:bg-[#EAEAEF] dark:hover:bg-apple-darkHover text-apple-ink dark:text-apple-darkInk text-[13.5px] font-semibold flex items-center gap-2.5 transition">
+          <i class="ph-bold ph-note-pencil text-[17px] text-apple-blue dark:text-apple-darkBlue"></i>
+          <span>Obrolan Baru</span>
+        </button>
+      </div>
+
+      <!-- Daftar Percakapan -->
+      <div class="px-3 pb-1 flex items-center justify-between shrink-0">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-apple-muted dark:text-apple-darkMuted px-1">Tersimpan di Cloud</span>
+        <button type="button" onclick="loadAiConversations(true)" title="Segarkan riwayat"
+          class="text-[11px] font-medium text-apple-sub dark:text-apple-darkSub hover:text-apple-blue dark:hover:text-apple-darkBlue flex items-center gap-1 px-1.5 py-0.5 rounded-md transition">
+          <i class="ph ph-arrows-clockwise text-xs"></i> Sinkron
+        </button>
+      </div>
+
+      <div id="ai-history-list" class="flex-1 overflow-y-auto px-2.5 py-2 space-y-1"></div>
+
+      <!-- Footer Info Akun -->
+      <div class="px-4 py-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-full bg-apple-blue/15 dark:bg-apple-darkBlue/25 text-apple-blue dark:text-apple-darkBlue text-[11px] font-bold flex items-center justify-center shrink-0">
+            <span id="drawer-user-initials">D</span>
+          </div>
+          <div class="min-w-0">
+            <div id="drawer-user-name" class="text-[12.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">Mahasiswa</div>
+            <div class="text-[10.5px] text-apple-muted dark:text-apple-darkMuted truncate">Sinkron lintas perangkat</div>
+          </div>
+        </div>
+        <i class="ph-fill ph-cloud-check text-apple-green text-base shrink-0" title="Tersinkronisasi dengan Supabase"></i>
+      </div>
+    </aside>
   </div>
 
   <!-- ===================================================== -->
@@ -634,9 +706,12 @@
     let modalType = null;
     let currentReaderMeta = null;
 
-    // AI Chat State
-    let aiMessages = []; // { role: 'user'|'model', text, sources?: [], web_sources?: [], isError?: boolean }
+    // AI Chat & History State (Supabase Synced)
+    let aiConversations = []; // [{ id, title, semester, matkul_id, updated_at, created_at }]
+    let currentConversationId = null;
+    let aiMessages = []; // [{ id?, role: 'user'|'model', text, sources?: [], web_sources?: [], isError?: boolean }]
     let aiLoading = false;
+    let aiHistoryLoading = false;
 
     let dataMatkul = [];
     let dataMateri = [];
@@ -646,7 +721,7 @@
     let dataMahasiswa = [];
 
     // =====================================================
-    // 2. THEME (DARK / LIGHT MODE ALA APPLE)
+    // 2. THEME (DARK & LIGHT MODE ALA APPLE)
     // =====================================================
     function applyThemeUI() {
       const isDark = document.documentElement.classList.contains('dark');
@@ -702,6 +777,23 @@
       if (!iso) return '-';
       const d = new Date(iso);
       return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatRelativeChatTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      const now = new Date();
+      const diffMs = now - d;
+      const diffMin = Math.floor(diffMs / 60000);
+      if (diffMin < 1) return 'Baru saja';
+      if (diffMin < 60) return `${diffMin} mnt lalu`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24 && d.getDate() === now.getDate()) {
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+      const diffDay = Math.floor(diffMs / 86400000);
+      if (diffDay < 7) return `${diffDay} hari lalu`;
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
     }
 
     function formatDeadline(iso) {
@@ -760,9 +852,14 @@
       }
     }
 
+    function makeChatTitle(question) {
+      const clean = String(question || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return 'Obrolan Baru';
+      return clean.length > 56 ? clean.slice(0, 55).trimEnd() + '…' : clean;
+    }
+
     function formatInlineMarkdown(escapedText) {
       let s = escapedText;
-      // Inline code protected first
       const codeTokens = [];
       s = s.replace(/`([^`\n]+)`/g, (_, code) => {
         const idx = codeTokens.length;
@@ -770,22 +867,14 @@
         return `@@CODE_${idx}@@`;
       });
 
-      // Links [text](https://...)
       s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
         return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       });
 
-      // Bold **text** (supports inner punctuation/parentheses, multiline-safe per block)
       s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
-      // Bold __text__
       s = s.replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
-      // Italic *text* (only when not adjacent to spaces/another asterisk)
       s = s.replace(/(^|[\s(])\*([^*\s][^*\n]*?[^*\s]|[^*\s])\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
-
-      // Clean up any stray unmatched ** left by model typos
       s = s.replace(/\*\*/g, '');
-
-      // Restore inline code
       s = s.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeTokens[Number(idx)] || '');
       return s;
     }
@@ -794,7 +883,7 @@
       const normalized = String(rawText || '').replace(/\r\n/g, '\n');
       const lines = normalized.split('\n');
       let html = '';
-      let listMode = null; // 'ul' | 'ol' | null
+      let listMode = null;
       let inCodeBlock = false;
       let codeLines = [];
 
@@ -815,7 +904,6 @@
         const rawLine = lines[i];
         const trimmed = rawLine.trim();
 
-        // Fenced code blocks ```
         if (trimmed.startsWith('```')) {
           closeList();
           if (!inCodeBlock) {
@@ -833,7 +921,6 @@
           continue;
         }
 
-        // Blank line: keep <ol>/<ul> open if the next non-empty line continues the same list
         if (!trimmed) {
           if (listMode) {
             const next = peekNextNonEmpty(i);
@@ -863,7 +950,6 @@
           }
           html += `<li>${formatInlineMarkdown(escapeHtml(olMatch[2]))}</li>`;
         } else if (ulMatch) {
-          // Indented bullet inside an ordered list stays clean without breaking outer numbering
           if (listMode === 'ol' && /^\s{2,}[-*•]\s+/.test(rawLine)) {
             html += `<div class="ml-3 my-1 flex items-start gap-2 text-[13.5px] leading-relaxed"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-apple-muted dark:bg-apple-darkMuted shrink-0"></span><span>${formatInlineMarkdown(escapeHtml(ulMatch[1]))}</span></div>`;
           } else {
@@ -921,7 +1007,7 @@
       errBox.classList.add('hidden');
 
       if (!rawNim || rawNim.length > 2) {
-        errBox.textContent = 'Masukkan 2 digit terakhir NIM kamu (contoh: 01 atau 74).';
+        errBox.textContent = 'Masukkan 2 digit terakhir NIM kamu (contoh: 01, 74).';
         errBox.classList.remove('hidden');
         return;
       }
@@ -939,7 +1025,7 @@
       try {
         if (authMode === 'login') {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw new Error('NIM atau password salah. Jika belum pernah membuat password, pilih tab Daftar dulu.');
+          if (error) throw new Error('NIM dan password tidak cocok. Jika belum pernah membuat password, pilih tab Daftar dulu.');
           currentUser = data.user;
           await enterApp();
         } else {
@@ -971,6 +1057,10 @@
       await sb.auth.signOut();
       currentUser = null;
       isAdmin = false;
+      aiConversations = [];
+      currentConversationId = null;
+      aiMessages = [];
+      closeAiHistoryDrawer();
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('auth-view').classList.remove('hidden');
       document.getElementById('auth-password').value = '';
@@ -1028,12 +1118,18 @@
       isAdmin = Boolean(me && me.is_admin);
 
       const userPill = document.getElementById('user-pill');
+      const drawerName = document.getElementById('drawer-user-name');
+      const drawerInit = document.getElementById('drawer-user-initials');
       if (me) {
         const firstName = me.nama.split(' ')[0];
         userPill.textContent = `${firstName} · ${me.nim.slice(-2)}`;
         userPill.classList.remove('hidden');
+        if (drawerName) drawerName.textContent = `${me.nama} (${me.nim.slice(-2)})`;
+        if (drawerInit) drawerInit.textContent = me.nama.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
       } else {
         userPill.classList.add('hidden');
+        if (drawerName) drawerName.textContent = currentUser?.email || 'Mahasiswa';
+        if (drawerInit) drawerInit.textContent = 'M';
       }
 
       document.getElementById('admin-badge').classList.toggle('hidden', !isAdmin);
@@ -1043,6 +1139,9 @@
       populateMatkulFilter();
       populateAiSemesterFilter();
       renderAll();
+
+      // Muat riwayat percakapan AI dari Supabase
+      await loadAiConversations(false);
     }
 
     function renderAll() {
@@ -1078,6 +1177,9 @@
 
       if (sec === 'ai') {
         renderAiMessages();
+        if (currentUser && aiConversations.length === 0) {
+          loadAiConversations(false);
+        }
       }
     }
 
@@ -1448,6 +1550,14 @@
       closeReaderModal();
       navigate('ai');
 
+      if (aiMessages.length > 0 || currentConversationId) {
+        currentConversationId = null;
+        aiMessages = [];
+        updateAiHeaderSubtitle();
+        renderAiMessages();
+        renderAiHistoryList();
+      }
+
       const semSel = document.getElementById('ai-filter-semester');
       if (semester && [...semSel.options].some(o => o.value === String(semester))) {
         semSel.value = String(semester);
@@ -1462,14 +1572,262 @@
       }
 
       const input = document.getElementById('ai-input');
-      input.value = `Ringkas poin-poin penting dari materi "${title}"`;
+      input.value = `Ringkas poin penting dari materi "${title}"`;
       autoResizeTextarea(input);
       input.focus();
     }
 
     // =====================================================
-    // 12. TANYA AI (MATERI SUPABASE + SUMBER WEB)
+    // 12. TANYA AI + RIWAYAT PERCAKAPAN SINKRON SUPABASE
     // =====================================================
+    function updateAiHeaderSubtitle() {
+      const el = document.getElementById('ai-active-subtitle');
+      if (!el) return;
+      const activeConv = aiConversations.find(c => c.id === currentConversationId);
+      if (activeConv && activeConv.title) {
+        el.textContent = activeConv.title;
+      } else {
+        el.textContent = 'Materi kuliah D4 Kearsipan + pencarian internet';
+      }
+    }
+
+    function openAiHistoryDrawer() {
+      const overlay = document.getElementById('ai-history-overlay');
+      const panel = document.getElementById('ai-history-panel');
+      overlay.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      requestAnimationFrame(() => {
+        panel.classList.remove('-translate-x-full');
+      });
+      renderAiHistoryList();
+      loadAiConversations(false);
+    }
+
+    function closeAiHistoryDrawer() {
+      const overlay = document.getElementById('ai-history-overlay');
+      const panel = document.getElementById('ai-history-panel');
+      if (overlay.classList.contains('hidden')) return;
+      panel.classList.add('-translate-x-full');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        if (document.getElementById('reader-overlay').classList.contains('hidden')) {
+          document.body.classList.remove('overflow-hidden');
+        }
+      }, 190);
+    }
+
+    async function loadAiConversations(showFeedback = false) {
+      if (!currentUser) return;
+      aiHistoryLoading = true;
+      renderAiHistoryList();
+
+      const { data, error } = await sb
+        .from('ai_conversations')
+        .select('id, title, semester, matkul_id, created_at, updated_at')
+        .eq('user_id', currentUser.id)
+        .order('updated_at', { ascending: false })
+        .limit(60);
+
+      aiHistoryLoading = false;
+      if (error) {
+        console.warn('Gagal memuat riwayat AI:', error.message);
+        if (showFeedback) showToast('Gagal memuat riwayat chat', true);
+      } else {
+        aiConversations = data || [];
+        if (showFeedback) showToast('Riwayat tersinkronisasi');
+      }
+      updateAiHeaderSubtitle();
+      renderAiHistoryList();
+    }
+
+    function renderAiHistoryList() {
+      const list = document.getElementById('ai-history-list');
+      if (!list) return;
+
+      if (aiHistoryLoading && aiConversations.length === 0) {
+        list.innerHTML = `
+          <div class="px-3 py-8 text-center text-[12.5px] text-apple-muted dark:text-apple-darkMuted flex flex-col items-center gap-2">
+            <i class="ph ph-spinner-gap animate-spin text-lg text-apple-blue dark:text-apple-darkBlue"></i>
+            <span>Memuat riwayat...</span>
+          </div>
+        `;
+        return;
+      }
+
+      if (aiConversations.length === 0) {
+        list.innerHTML = `
+          <div class="px-3 py-8 text-center text-[12.5px] text-apple-muted dark:text-apple-darkMuted leading-relaxed">
+            Belum ada percakapan tersimpan.<br/>Mulai bertanya di kolom chat untuk menyimpan otomatis.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = aiConversations.map(conv => {
+        const isActive = conv.id === currentConversationId;
+        return `
+          <div onclick="selectAiConversation('${conv.id}')"
+            class="group cursor-pointer px-3 py-2.5 rounded-[13px] flex items-center justify-between gap-2 transition ${isActive ? 'bg-apple-blue/10 dark:bg-apple-darkBlue/20 text-apple-blue dark:text-apple-darkBlue' : 'hover:bg-apple-bg dark:hover:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk'}">
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] ${isActive ? 'font-semibold' : 'font-medium'} truncate">${escapeHtml(conv.title || 'Obrolan Baru')}</div>
+              <div class="text-[11px] ${isActive ? 'text-apple-blue/80 dark:text-apple-darkBlue/80' : 'text-apple-muted dark:text-apple-darkMuted'} mt-0.5 truncate">${formatRelativeChatTime(conv.updated_at || conv.created_at)}</div>
+            </div>
+            <button type="button" onclick="deleteAiConversation('${conv.id}', event)" title="Hapus obrolan" aria-label="Hapus obrolan"
+              class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-apple-muted dark:text-apple-darkMuted hover:text-apple-red hover:bg-apple-red/10 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition">
+              <i class="ph ph-trash text-[15px]"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function selectAiConversation(convId) {
+      if (aiLoading) return;
+      const conv = aiConversations.find(c => c.id === convId);
+      currentConversationId = convId;
+      closeAiHistoryDrawer();
+      updateAiHeaderSubtitle();
+      renderAiHistoryList();
+
+      // Pulihkan filter semester & matkul milik obrolan tersebut
+      const semSel = document.getElementById('ai-filter-semester');
+      if (conv && conv.semester && [...semSel.options].some(o => o.value === String(conv.semester))) {
+        semSel.value = String(conv.semester);
+      } else {
+        semSel.value = 'all';
+      }
+      populateAiMatkulFilter();
+      const mkSel = document.getElementById('ai-filter-matkul');
+      if (conv && conv.matkul_id && [...mkSel.options].some(o => o.value === String(conv.matkul_id))) {
+        mkSel.value = String(conv.matkul_id);
+      } else {
+        mkSel.value = 'all';
+      }
+
+      const box = document.getElementById('ai-messages');
+      box.innerHTML = `
+        <div class="h-full flex flex-col items-center justify-center gap-2 text-apple-sub dark:text-apple-darkSub text-[13px]">
+          <i class="ph ph-spinner-gap animate-spin text-2xl text-apple-blue dark:text-apple-darkBlue"></i>
+          <span>Memuat percakapan...</span>
+        </div>
+      `;
+
+      const { data, error } = await sb
+        .from('ai_messages')
+        .select('id, role, content, sources, web_sources, is_error, created_at')
+        .eq('conversation_id', convId)
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        showToast('Gagal memuat isi obrolan', true);
+        aiMessages = [];
+      } else {
+        aiMessages = (data || []).map(row => ({
+          id: row.id,
+          role: row.role,
+          text: row.content,
+          sources: Array.isArray(row.sources) ? row.sources : [],
+          web_sources: Array.isArray(row.web_sources) ? row.web_sources : [],
+          isError: Boolean(row.is_error)
+        }));
+      }
+      renderAiMessages();
+    }
+
+    function startNewAiChat(fromDrawer = false) {
+      if (aiLoading) return;
+      currentConversationId = null;
+      aiMessages = [];
+      if (fromDrawer) closeAiHistoryDrawer();
+      updateAiHeaderSubtitle();
+      renderAiHistoryList();
+      renderAiMessages();
+      const input = document.getElementById('ai-input');
+      if (input) input.focus();
+    }
+
+    async function deleteAiConversation(convId, event) {
+      if (event) event.stopPropagation();
+      const conv = aiConversations.find(c => c.id === convId);
+      const label = conv?.title || 'obrolan ini';
+      if (!confirm(`Hapus "${label}"?`)) return;
+
+      const { error } = await sb
+        .from('ai_conversations')
+        .delete()
+        .eq('id', convId)
+        .eq('user_id', currentUser.id);
+
+      if (error) {
+        showToast('Gagal menghapus obrolan', true);
+        return;
+      }
+
+      aiConversations = aiConversations.filter(c => c.id !== convId);
+      if (currentConversationId === convId) {
+        currentConversationId = null;
+        aiMessages = [];
+        updateAiHeaderSubtitle();
+        renderAiMessages();
+      }
+      renderAiHistoryList();
+      showToast('Obrolan dihapus');
+    }
+
+    async function ensureConversationForQuestion(question, semester, matkulId) {
+      if (currentConversationId) {
+        // Pindahkan ke urutan teratas secara lokal
+        const idx = aiConversations.findIndex(c => c.id === currentConversationId);
+        if (idx >= 0) {
+          const updated = { ...aiConversations[idx], updated_at: new Date().toISOString() };
+          aiConversations.splice(idx, 1);
+          aiConversations.unshift(updated);
+          renderAiHistoryList();
+        }
+        return currentConversationId;
+      }
+
+      const title = makeChatTitle(question);
+      const { data, error } = await sb
+        .from('ai_conversations')
+        .insert([{
+          user_id: currentUser.id,
+          title,
+          semester,
+          matkul_id: matkulId
+        }])
+        .select('id, title, semester, matkul_id, created_at, updated_at')
+        .single();
+
+      if (error || !data) {
+        console.warn('Gagal membuat sesi obrolan:', error?.message);
+        return null;
+      }
+
+      currentConversationId = data.id;
+      aiConversations.unshift(data);
+      updateAiHeaderSubtitle();
+      renderAiHistoryList();
+      return data.id;
+    }
+
+    async function saveAiMessageToDb(convId, role, content, sources = [], webSources = [], isError = false) {
+      if (!convId || !currentUser) return;
+      const { error } = await sb.from('ai_messages').insert([{
+        conversation_id: convId,
+        user_id: currentUser.id,
+        role,
+        content,
+        sources: Array.isArray(sources) ? sources : [],
+        web_sources: Array.isArray(webSources) ? webSources : [],
+        is_error: Boolean(isError)
+      }]);
+      if (error) {
+        console.warn('Gagal menyimpan pesan AI:', error.message);
+      }
+    }
+
     function populateAiSemesterFilter() {
       const sel = document.getElementById('ai-filter-semester');
       const prev = sel.value;
@@ -1519,27 +1877,18 @@
       document.getElementById('ai-form').requestSubmit();
     }
 
-    function resetAiChat() {
-      if (aiLoading) return;
-      aiMessages = [];
-      renderAiMessages();
-      showToast('Percakapan direset');
-    }
-
     function renderAiMessages() {
       const box = document.getElementById('ai-messages');
-      const resetBtn = document.getElementById('ai-reset-btn');
-      resetBtn.classList.toggle('hidden', aiMessages.length === 0);
 
       if (aiMessages.length === 0 && !aiLoading) {
         box.innerHTML = `
           <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-4 px-1">
-            <div class="w-12 h-12 rounded-[15px] bg-apple-ink dark:bg-white text-white dark:text-apple-ink flex items-center justify-center shadow-sm mb-3.5">
-              <i class="ph-fill ph-sparkle text-xl"></i>
+            <div class="w-12 h-12 rounded-[15px] bg-white border border-black/[0.07] dark:border-white/[0.12] overflow-hidden flex items-center justify-center shadow-sm mb-3.5">
+              <img src="icon.png" alt="Dossiq" class="w-full h-full object-cover" />
             </div>
             <h3 class="text-[17px] font-semibold text-apple-ink dark:text-apple-darkInk tracking-tight">Asisten Belajar Dossiq</h3>
             <p class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-1 leading-relaxed">
-              Gabungkan arsip materi kuliah Angkatan 2025 dengan pencarian internet dan regulasi resmi.
+              Gabungkan arsip materi kuliah Angkatan 2025 dengan pencarian internet dan regulasi resmi. Riwayat chat otomatis tersimpan lintas perangkat.
             </p>
             <div class="w-full grid gap-2 mt-5">
               ${AI_SUGGESTIONS.map((s, idx) => `
@@ -1671,6 +2020,8 @@
 
       const semVal = document.getElementById('ai-filter-semester').value;
       const mkVal = document.getElementById('ai-filter-matkul').value;
+      const semNum = semVal === 'all' ? null : Number(semVal);
+      const mkNum = mkVal === 'all' ? null : Number(mkVal);
 
       const historyPayload = aiMessages
         .filter(m => !m.isError)
@@ -1685,6 +2036,10 @@
       sendBtn.disabled = true;
       renderAiMessages();
 
+      // Buat sesi obrolan di Supabase jika baru, lalu simpan pesan pengguna
+      const convId = await ensureConversationForQuestion(question, semNum, mkNum);
+      await saveAiMessageToDb(convId, 'user', question, [], [], false);
+
       try {
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -1695,8 +2050,8 @@
           },
           body: JSON.stringify({
             question,
-            semester: semVal === 'all' ? null : Number(semVal),
-            matkul_id: mkVal === 'all' ? null : Number(mkVal),
+            semester: semNum,
+            matkul_id: mkNum,
             history: historyPayload
           })
         });
@@ -1706,12 +2061,18 @@
           throw new Error(data?.error || `Server mengembalikan status ${res.status}.`);
         }
 
+        const answerText = data.answer || 'Tidak ada jawaban yang diterima.';
+        const sourcesArr = Array.isArray(data.sources) ? data.sources : [];
+        const webSourcesArr = Array.isArray(data.web_sources) ? data.web_sources : [];
+
         aiMessages.push({
           role: 'model',
-          text: data.answer || 'Tidak ada jawaban yang diterima.',
-          sources: Array.isArray(data.sources) ? data.sources : [],
-          web_sources: Array.isArray(data.web_sources) ? data.web_sources : []
+          text: answerText,
+          sources: sourcesArr,
+          web_sources: webSourcesArr
         });
+
+        await saveAiMessageToDb(convId, 'model', answerText, sourcesArr, webSourcesArr, false);
       } catch (err) {
         aiMessages.push({
           role: 'model',
@@ -1889,7 +2250,7 @@
     // 15. MODAL ADMIN (Tambah Data)
     // =====================================================
     function matkulOptionsHtml(allowEmpty = false) {
-      return (allowEmpty ? `<option value="">Umum / Tanpa Matkul</option>` : '') +
+      return (allowEmpty ? `<option value="">Umum (Tanpa Matkul)</option>` : '') +
         dataMatkul.map(m => {
           const prefix = m.semester ? `[S${m.semester}] ` : '';
           return `<option value="${m.id}">${escapeHtml(prefix + m.nama_matkul)}</option>`;
@@ -2012,10 +2373,12 @@
       await loadAllData();
     }
 
-    // Keyboard shortcut Escape to close modals
+    // Keyboard shortcut Escape to close drawers & modals
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!document.getElementById('reader-overlay').classList.contains('hidden')) {
+        if (!document.getElementById('ai-history-overlay').classList.contains('hidden')) {
+          closeAiHistoryDrawer();
+        } else if (!document.getElementById('reader-overlay').classList.contains('hidden')) {
           closeReaderModal();
         } else if (!document.getElementById('modal-overlay').classList.contains('hidden')) {
           closeModal();
