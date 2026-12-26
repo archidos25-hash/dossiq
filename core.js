@@ -90,7 +90,11 @@ const I18N = {
     mark_undone: 'Tandai Belum Selesai',
     confirm_delete_title: 'Hapus Data',
     confirm_delete_account_title: 'Hapus Akun Permanen?',
-    confirm_delete_account_msg: 'Semua riwayat chat AI, progres tugas, dan akun login kamu akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.'
+    confirm_delete_account_msg: 'Semua riwayat chat AI, progres tugas, dan akun login kamu akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.',
+    tab_detail: 'Detail', tab_group: 'Kelompok', tab_chat: 'Diskusi',
+    leader: 'Ketua', set_leader: 'Jadikan Ketua',
+    swipe_done: 'Selesai', swipe_undone: 'Belum',
+    create_group: 'Buat Kelompok', join_group: 'Gabung Kelompok'
   },
   en: {
     login: 'Sign In', register: 'Sign Up',
@@ -146,7 +150,11 @@ const I18N = {
     mark_undone: 'Mark as Incomplete',
     confirm_delete_title: 'Delete Item',
     confirm_delete_account_title: 'Delete Account Permanently?',
-    confirm_delete_account_msg: 'Your login account, AI chat history, and task progress will be permanently erased. This cannot be undone.'
+    confirm_delete_account_msg: 'Your login account, AI chat history, and task progress will be permanently erased. This cannot be undone.',
+    tab_detail: 'Details', tab_group: 'Group', tab_chat: 'Discussion',
+    leader: 'Leader', set_leader: 'Make Leader',
+    swipe_done: 'Done', swipe_undone: 'Undo',
+    create_group: 'Create Group', join_group: 'Join Group'
   }
 };
 
@@ -224,6 +232,7 @@ function applyLanguageUI() {
   switchAuthTab(authMode);
 
   if (currentUser) {
+    applyAdminModeUI();
     renderSemesterPills();
     populateMatkulFilter();
     renderAll();
@@ -288,7 +297,19 @@ function toggleTheme() {
 function applyAdminModeUI() {
   isAdmin = Boolean(hasAdminAccess && adminViewEnabled);
 
-  applyAdminModeUI();
+  document.getElementById('admin-badge')?.classList.toggle('hidden', !isAdmin);
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+
+  const drawerSwitch = document.getElementById('drawer-admin-switch');
+  if (drawerSwitch) {
+    drawerSwitch.classList.toggle('hidden', !hasAdminAccess);
+    const label = drawerSwitch.querySelector('[data-admin-switch-label]');
+    if (label) {
+      label.textContent = isAdmin
+        ? (currentLang === 'en' ? 'Admin Mode' : 'Mode Admin')
+        : (currentLang === 'en' ? 'User Mode' : 'Mode Pengguna');
+    }
+  }
 
   const section = document.getElementById('settings-admin-section');
   if (section) section.classList.toggle('hidden', !hasAdminAccess);
@@ -318,6 +339,11 @@ function setAdminMode(mode) {
       ? (currentLang === 'en' ? 'Admin Mode active' : 'Mode Admin aktif')
       : (currentLang === 'en' ? 'User Mode active' : 'Mode Pengguna aktif')
   );
+}
+
+function toggleAdminModeQuick() {
+  if (!hasAdminAccess) return;
+  setAdminMode(adminViewEnabled ? 'user' : 'admin');
 }
 
 // =====================================================
@@ -961,8 +987,7 @@ async function loadAllData() {
     if (drawerInit) drawerInit.textContent = 'D';
   }
 
-  document.getElementById('admin-badge')?.classList.toggle('hidden', !isAdmin);
-  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+  applyAdminModeUI();
 
   renderSemesterPills();
   populateMatkulFilter();
@@ -1027,6 +1052,9 @@ function navigate(sec) {
     a25Btn.classList.toggle('text-apple-blue', sec === 'mahasiswa');
     a25Btn.classList.toggle('dark:text-apple-darkBlue', sec === 'mahasiswa');
   }
+
+  document.body.classList.toggle('ai-tab-active', sec === 'ai');
+  if (typeof syncAiViewport === 'function') syncAiViewport();
 
   if (sec === 'ai') {
     if (typeof renderAiMessages === 'function') renderAiMessages();
