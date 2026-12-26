@@ -1,284 +1,529 @@
 /* =====================================================
-   DOSSIQ V2 — STYLESHEET
-   Clean Apple / Gemini / Claude Inspired UI
+   DOSSIQ V2 — STYLE.CSS
+   Apple-inspired Light/Dark Theme, Safe-Area Mobile Sheets,
+   Stable AI Keyboard Viewport, & Swipeable Task Cards.
    ===================================================== */
 
-html, body {
-  max-width: 100%;
-  overflow-x: hidden;
-  overscroll-behavior-x: none;
+:root {
+  --app-vh: 100dvh;
+  --header-h: 56px;
+  --bottom-nav-h: 72px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
+/* Base */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
   background-color: #F5F5F7;
   color: #1D1D1F;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.dark body {
+html.dark {
   background-color: #000000;
   color: #F5F5F7;
 }
 
-/* Proteksi logo/ikon agar tidak bisa ditekan lama, disave, atau diseret */
-.no-save-wrap {
-  -webkit-touch-callout: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  pointer-events: none !important;
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
 }
 
-.no-save-img {
-  -webkit-touch-callout: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-user-drag: none !important;
-  pointer-events: none !important;
+/* Safe area padding untuk halaman utama di HP (di atas bottom tab bar) */
+.safe-pb {
+  padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Frosted Glass Bar */
-.apple-glass {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-}
-
-.dark .apple-glass {
-  background: rgba(18, 18, 20, 0.88);
-}
-
-/* Surface Cards */
-.apple-card {
-  background: #FFFFFF;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
-}
-
-.dark .apple-card {
-  background: #1C1C1E;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-}
-
-/* Form Inputs */
-.apple-input {
-  background: #F5F5F7;
-  border: 1px solid transparent;
-  color: #1D1D1F;
-  transition: all 0.18s ease;
-}
-
-.dark .apple-input {
-  background: #2C2C2E;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  color: #F5F5F7;
-}
-
-.apple-input:focus {
-  background: #FFFFFF;
-  border-color: #007AFF;
-  box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.15);
-  outline: none;
-}
-
-.dark .apple-input:focus {
-  background: #1C1C1E;
-  border-color: #0A84FF;
-  box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.25);
-}
-
-/* Scrollbar & Safe Area Spacing */
+/* Sembunyikan scrollbar horizontal/vertikal pada area tertentu */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.safe-pb {
-  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+/* Proteksi ikon brand agar tidak tersimpan / terseret tidak sengaja */
+.no-save-wrap {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.no-save-img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* Unified AI Composer (Gemini / Claude Style) */
+/* =====================================================
+   KOMPONEN GAYA APPLE (GLASS, CARD, INPUT)
+   ===================================================== */
+.apple-glass {
+  background-color: rgba(245, 245, 247, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.dark .apple-glass {
+  background-color: rgba(18, 18, 20, 0.84);
+}
+
+.apple-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.dark .apple-card {
+  background-color: #1C1C1E;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+
+.apple-input {
+  background-color: #F5F5F7;
+  color: #1D1D1F;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.apple-input:focus {
+  background-color: #FFFFFF;
+  border-color: #007AFF;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+}
+
+.dark .apple-input {
+  background-color: #2C2C2E;
+  color: #F5F5F7;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.dark .apple-input:focus {
+  background-color: #1C1C1E;
+  border-color: #0A84FF;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22);
+}
+
+/* Composer AI (Unified Input Box) */
 .ai-composer {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
   border: 1px solid rgba(0, 0, 0, 0.10);
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.dark .ai-composer {
-  background: #1C1C1E;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ai-composer:focus-within {
-  border-color: rgba(0, 122, 255, 0.55);
-  box-shadow: 0 2px 18px rgba(0, 122, 255, 0.12);
+  border-color: rgba(0, 122, 255, 0.45);
+  box-shadow: 0 6px 22px rgba(0, 122, 255, 0.10);
+}
+
+.dark .ai-composer {
+  background-color: #1C1C1E;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 .dark .ai-composer:focus-within {
-  border-color: rgba(10, 132, 255, 0.65);
-  box-shadow: 0 4px 24px rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.55);
+  box-shadow: 0 6px 22px rgba(10, 132, 255, 0.16);
 }
 
-/* AI Markdown Typography */
+/* =====================================================
+   MARKDOWN OUTPUT UNTUK AI & DISKUSI @DOSSIQ
+   ===================================================== */
+.ai-markdown,
 .ai-prose {
   word-break: break-word;
   overflow-wrap: anywhere;
-  line-height: 1.7;
+  line-height: 1.65;
 }
 
+.ai-markdown p,
 .ai-prose p {
-  margin-bottom: 0.7rem;
+  margin: 0.45rem 0;
 }
 
+.ai-markdown p:first-child,
+.ai-prose p:first-child {
+  margin-top: 0;
+}
+
+.ai-markdown p:last-child,
 .ai-prose p:last-child {
   margin-bottom: 0;
 }
 
-.ai-prose h3,
+.ai-markdown h3,
+.ai-prose h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.9rem 0 0.4rem;
+  letter-spacing: -0.01em;
+}
+
+.ai-markdown h4,
 .ai-prose h4 {
+  font-size: 0.92rem;
   font-weight: 600;
-  color: #1D1D1F;
-  margin: 0.95rem 0 0.4rem;
-  line-height: 1.4;
+  margin: 0.75rem 0 0.3rem;
 }
 
-.dark .ai-prose h3,
-.dark .ai-prose h4 {
-  color: #F5F5F7;
-}
-
-.ai-prose ul,
-.ai-prose ol {
-  margin: 0.45rem 0 0.75rem 1.25rem;
-  padding-left: 0.25rem;
-}
-
+.ai-markdown ul,
 .ai-prose ul {
   list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.45rem 0;
 }
 
+.ai-markdown ol,
 .ai-prose ol {
   list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin: 0.45rem 0;
 }
 
+.ai-markdown li,
 .ai-prose li {
-  margin-bottom: 0.32rem;
-  line-height: 1.65;
+  margin: 0.25rem 0;
 }
 
-.ai-prose li > ul,
-.ai-prose li > ol {
-  margin-top: 0.25rem;
-  margin-bottom: 0.25rem;
+.ai-markdown code,
+.ai-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em;
+  padding: 0.12rem 0.38rem;
+  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.06);
 }
 
-.ai-prose strong {
-  font-weight: 600;
-  color: #1D1D1F;
+.dark .ai-markdown code,
+.dark .ai-prose code {
+  background-color: rgba(255, 255, 255, 0.11);
 }
 
-.dark .ai-prose strong {
-  color: #FFFFFF;
+.ai-markdown pre,
+.ai-prose pre {
+  margin: 0.65rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  overflow-x: auto;
+  background-color: #1C1C1E;
+  color: #F5F5F7;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
+.ai-markdown pre code,
+.ai-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.ai-markdown blockquote,
+.ai-prose blockquote {
+  margin: 0.55rem 0;
+  padding: 0.35rem 0.85rem;
+  border-left: 3px solid #007AFF;
+  color: #6E6E73;
+  background-color: rgba(0, 122, 255, 0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.dark .ai-markdown blockquote,
+.dark .ai-prose blockquote {
+  border-left-color: #0A84FF;
+  color: #A1A1A6;
+  background-color: rgba(10, 132, 255, 0.10);
+}
+
+.ai-markdown a,
 .ai-prose a {
   color: #007AFF;
   text-decoration: underline;
   text-underline-offset: 2px;
-  word-break: break-all;
 }
 
+.dark .ai-markdown a,
 .dark .ai-prose a {
   color: #0A84FF;
 }
 
-.ai-prose code {
-  background: rgba(0, 0, 0, 0.06);
-  padding: 0.12rem 0.38rem;
-  border-radius: 6px;
-  font-size: 0.86em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+/* =====================================================
+   STABILITAS LAYAR AI SAAT KEYBOARD HP MUNCUL (FIX #2)
+   ===================================================== */
+@media (max-width: 767px) {
+  /* Cegah iOS Safari auto-zoom / geser layar saat fokus input */
+  input[type="text"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="number"],
+  input[type="datetime-local"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Kunci tinggi viewport di tab AI agar tidak melorot ke ruang kosong */
+  html.ai-locked,
+  body.ai-tab-active {
+    height: var(--app-vh, 100dvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body.ai-tab-active #app-view {
+    min-height: 0 !important;
+    height: var(--app-vh, 100dvh) !important;
+    overflow: hidden;
+  }
+
+  body.ai-tab-active #app-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 0.35rem !important;
+    padding-bottom: calc(var(--bottom-nav-h, 72px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.ai-tab-active #sec-ai {
+    height: 100% !important;
+    min-height: 0;
+    flex: 1 1 0%;
+  }
+
+  /* Saat keyboard terbuka di tab AI, sembunyikan bottom nav sementara agar input nempel rapi di atas keyboard */
+  body.ai-tab-active.kb-open #mobile-bottom-nav,
+  body.ai-tab-active.kb-open nav.md\:hidden {
+    display: none !important;
+  }
+
+  body.ai-tab-active.kb-open #app-main {
+    padding-bottom: 0.35rem !important;
+  }
+
+  body.ai-tab-active.kb-open #ai-disclaimer-text {
+    display: none;
+  }
 }
 
-.dark .ai-prose code {
-  background: rgba(255, 255, 255, 0.12);
-  color: #F5F5F7;
+/* =====================================================
+   SAFE-AREA ATAS UNTUK HEADER, DRAWER & MODAL HP (FIX #4)
+   ===================================================== */
+#app-view > header,
+#shared-view > header {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-.ai-prose pre {
-  background: rgba(0, 0, 0, 0.05);
-  padding: 0.8rem 0.95rem;
-  border-radius: 12px;
-  overflow-x: auto;
-  margin: 0.65rem 0;
-  font-size: 0.85em;
+#side-drawer-panel {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.dark .ai-prose pre {
-  background: rgba(255, 255, 255, 0.07);
+/* Semua modal / bottom-sheet aman dari jam, poni, & Dynamic Island HP */
+.sheet-overlay,
+#tugas-detail-overlay,
+#reader-overlay,
+#modal-overlay,
+#settings-overlay,
+#reset-overlay {
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 14px));
 }
 
-.ai-prose pre code {
-  background: transparent;
-  padding: 0;
+@media (max-width: 639px) {
+  #tugas-detail-overlay > div,
+  #reader-overlay > div {
+    height: auto !important;
+    min-height: 78%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  #modal-overlay > div,
+  #settings-overlay > div,
+  #reset-overlay > div {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
-.ai-prose blockquote {
-  border-left: 3px solid rgba(0, 122, 255, 0.45);
-  padding-left: 0.85rem;
-  margin: 0.65rem 0;
+/* Garis handle tipis ala iOS di atas bottom-sheet */
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: rgba(0, 0, 0, 0.16);
+  margin: 8px auto 2px;
+  flex-shrink: 0;
+}
+
+.dark .sheet-handle {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* =====================================================
+   FITUR GESER (SWIPE) KARTU TUGAS — HIJAU & MERAH (FIX #3)
+   ===================================================== */
+.tugas-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tugas-swipe-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.tugas-swipe-wrap.is-swiping .tugas-swipe-bg {
+  opacity: 1;
+}
+
+.tugas-swipe-bg.action-selesai {
+  background-color: #34C759;
+}
+
+.dark .tugas-swipe-bg.action-selesai {
+  background-color: #28B44C;
+}
+
+.tugas-swipe-bg.action-belum {
+  background-color: #FF3B30;
+}
+
+.dark .tugas-swipe-bg.action-belum {
+  background-color: #E5352B;
+}
+
+.tugas-swipe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: scale(0.92);
+  transition: transform 0.15s ease;
+}
+
+.tugas-swipe-wrap.is-armed .tugas-swipe-pill {
+  transform: scale(1.06);
+}
+
+.tugas-swipe-card {
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tugas-swipe-card.is-dragging {
+  transition: none !important;
+}
+
+/* =====================================================
+   TAB DETAIL TUGAS & BADGE KETUA KELOMPOK (FIX #5 & #6)
+   ===================================================== */
+.td-segmented {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background-color: #EFEFF4;
+}
+
+.dark .td-segmented {
+  background-color: #2C2C2E;
+}
+
+.td-tab-btn {
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
   color: #6E6E73;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.dark .ai-prose blockquote {
-  border-left-color: rgba(10, 132, 255, 0.55);
+.dark .td-tab-btn {
   color: #A1A1A6;
 }
 
-/* Animations: Three-dot Indicator & Smooth Message Entry */
-@keyframes dotPulse {
+.td-tab-btn.is-active {
+  background-color: #FFFFFF;
+  color: #1D1D1F;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.dark .td-tab-btn.is-active {
+  background-color: #3A3A3C;
+  color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+.leader-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: rgba(255, 149, 0, 0.14);
+  color: #C96A00;
+}
+
+.dark .leader-badge {
+  background-color: rgba(255, 159, 10, 0.22);
+  color: #FFB340;
+}
+
+/* =====================================================
+   ANIMASI MIKRO (AI TYPING & FADE)
+   ===================================================== */
+@keyframes dossiqPulseDot {
   0%, 80%, 100% {
-    opacity: 0.25;
-    transform: scale(0.8);
+    opacity: 0.3;
+    transform: scale(0.85);
   }
   40% {
     opacity: 1;
-    transform: scale(1.08);
+    transform: scale(1);
   }
 }
 
 .typing-dot {
-  animation: dotPulse 1.25s infinite ease-in-out;
+  animation: dossiqPulseDot 1.2s infinite ease-in-out both;
 }
-
 .typing-dot:nth-child(2) {
   animation-delay: 0.18s;
 }
-
 .typing-dot:nth-child(3) {
   animation-delay: 0.36s;
-}
-
-@keyframes smoothFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.msg-appear {
-  animation: smoothFadeIn 0.24s ease-out both;
 }
