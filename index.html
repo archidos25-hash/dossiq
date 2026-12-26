@@ -631,6 +631,18 @@
           </div>
         </div>
 
+        <!-- Mode Admin / Pengguna (Khusus Akun Admin) -->
+        <div id="settings-admin-section" class="hidden">
+          <label class="block text-[12px] font-semibold uppercase tracking-wider text-apple-muted dark:text-apple-darkMuted mb-2" data-i18n="access_mode">Mode Tampilan</label>
+          <div class="grid grid-cols-2 rounded-[12px] bg-[#EFEFF4] dark:bg-apple-darkSurface p-1">
+            <button type="button" onclick="setAdminMode('admin')" id="mode-opt-admin" class="py-2 rounded-[9px] text-[13px] font-semibold transition" data-i18n="mode_admin">Mode Admin</button>
+            <button type="button" onclick="setAdminMode('user')" id="mode-opt-user" class="py-2 rounded-[9px] text-[13px] font-medium transition" data-i18n="mode_user">Mode Pengguna</button>
+          </div>
+          <p class="text-[11.5px] text-apple-muted dark:text-apple-darkMuted mt-2 leading-relaxed" data-i18n="mode_hint">
+            Gunakan Mode Pengguna untuk melihat tampilan persis seperti mahasiswa biasa.
+          </p>
+        </div>
+
         <!-- Hapus Akun -->
         <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
           <button type="button" onclick="requestDeleteAccount()"
@@ -751,7 +763,7 @@
   </div>
 
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas) -->
-  <script src="core.js?v=2"></script>
+  <script src="core.js?v=3"></script>
   <script src="ai.js?v=2"></script>
   <script src="tugas.js?v=2"></script>
 </body>
