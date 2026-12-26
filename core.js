@@ -57,6 +57,8 @@ const I18N = {
     individu: 'Individu', kelompok: 'Kelompok',
     settings: 'Pengaturan', language: 'Bahasa', appearance: 'Tampilan',
     light_mode: 'Terang', dark_mode: 'Gelap',
+    access_mode: 'Mode Tampilan', mode_admin: 'Mode Admin', mode_user: 'Mode Pengguna',
+    mode_hint: 'Gunakan Mode Pengguna untuk melihat tampilan persis seperti mahasiswa biasa.',
     delete_account: 'Hapus Akun',
     delete_account_hint: 'Menghapus akun, riwayat chat AI, dan progres tugas Anda secara permanen.',
     reset_password_title: 'Reset Password',
@@ -111,6 +113,8 @@ const I18N = {
     individu: 'Individual', kelompok: 'Group',
     settings: 'Settings', language: 'Language', appearance: 'Appearance',
     light_mode: 'Light', dark_mode: 'Dark',
+    access_mode: 'View Mode', mode_admin: 'Admin Mode', mode_user: 'User Mode',
+    mode_hint: 'Switch to User Mode to preview the exact view seen by regular students.',
     delete_account: 'Delete Account',
     delete_account_hint: 'Permanently deletes your account, AI chat history, and task progress.',
     reset_password_title: 'Reset Password',
@@ -162,6 +166,11 @@ function t(key) {
 let authMode = 'login';
 let currentUser = null;
 let currentMahasiswa = null;
+let hasAdminAccess = false;
+let adminViewEnabled = true;
+try {
+  if (localStorage.getItem('dossiq_admin_mode') === 'user') adminViewEnabled = false;
+} catch (_) {}
 let isAdmin = false;
 let currentSection = 'pengumuman';
 let tugasFilter = 'belum';
@@ -273,6 +282,41 @@ function toggleTheme() {
     nextDark
       ? (currentLang === 'id' ? 'Mode Gelap aktif' : 'Dark Mode on')
       : (currentLang === 'id' ? 'Mode Terang aktif' : 'Light Mode on')
+  );
+}
+
+function applyAdminModeUI() {
+  isAdmin = Boolean(hasAdminAccess && adminViewEnabled);
+
+  applyAdminModeUI();
+
+  const section = document.getElementById('settings-admin-section');
+  if (section) section.classList.toggle('hidden', !hasAdminAccess);
+
+  const adminBtn = document.getElementById('mode-opt-admin');
+  const userBtn = document.getElementById('mode-opt-user');
+  const activeCls = 'py-2 rounded-[9px] text-[13px] font-semibold bg-white dark:bg-[#3A3A3C] text-apple-ink dark:text-white shadow-sm transition';
+  const inactiveCls = 'py-2 rounded-[9px] text-[13px] font-medium text-apple-sub dark:text-apple-darkSub transition';
+  if (adminBtn && userBtn) {
+    adminBtn.className = adminViewEnabled ? activeCls : inactiveCls;
+    userBtn.className = !adminViewEnabled ? activeCls : inactiveCls;
+  }
+}
+
+function setAdminMode(mode) {
+  if (!hasAdminAccess) return;
+  const nextAdmin = mode !== 'user';
+  if (adminViewEnabled === nextAdmin) return;
+  adminViewEnabled = nextAdmin;
+  try {
+    localStorage.setItem('dossiq_admin_mode', nextAdmin ? 'admin' : 'user');
+  } catch (_) {}
+  applyAdminModeUI();
+  renderAll();
+  showToast(
+    nextAdmin
+      ? (currentLang === 'en' ? 'Admin Mode active' : 'Mode Admin aktif')
+      : (currentLang === 'en' ? 'User Mode active' : 'Mode Pengguna aktif')
   );
 }
 
@@ -784,6 +828,7 @@ function openSettingsModal() {
   closeSideDrawer();
   applyLanguageUI();
   applyThemeUI();
+  applyAdminModeUI();
   document.getElementById('settings-overlay')?.classList.remove('hidden');
 }
 
@@ -827,7 +872,9 @@ async function handleLogout(silent = false) {
   await sb.auth.signOut();
   currentUser = null;
   currentMahasiswa = null;
+  hasAdminAccess = false;
   isAdmin = false;
+  applyAdminModeUI();
 
   closeSideDrawer();
   document.getElementById('app-view').classList.add('hidden');
@@ -891,7 +938,7 @@ async function loadAllData() {
   currentMahasiswa = dataMahasiswa.find(
     m => m.email && currentUser.email && m.email.toLowerCase() === currentUser.email.toLowerCase()
   ) || null;
-  isAdmin = Boolean(currentMahasiswa && currentMahasiswa.is_admin);
+  hasAdminAccess = Boolean(currentMahasiswa && currentMahasiswa.is_admin);
 
   const userPill = document.getElementById('user-pill');
   const drawerName = document.getElementById('drawer-user-name');
@@ -1406,6 +1453,7 @@ function matkulOptionsHtml(allowEmpty = false) {
 }
 
 function openModal(type) {
+  if (!isAdmin) return;
   modalType = type;
   const title = document.getElementById('modal-title');
   const form = document.getElementById('modal-form');
