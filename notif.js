@@ -447,6 +447,28 @@ async function notifyGroupChatSent({ kelompokId, tugasId, groupName, senderName,
   }
 }
 
+// Dipanggil dari tugas.js saat membuat kelompok / mengundang anggota / ada yang bergabung
+async function notifyGroupEvent({ kelompokId, tugasId, targetEmails = [], title, body }) {
+  if (!kelompokId || !Array.isArray(targetEmails) || targetEmails.length === 0) return;
+  try {
+    const targetUrl = tugasId
+      ? `./?notif_sec=tugas&notif_tugas=${encodeURIComponent(tugasId)}&notif_tab=kelompok`
+      : './?notif_sec=kelompok';
+
+    await sendPushViaEdge('group_event', {
+      kelompok_id: Number(kelompokId),
+      tugas_id: tugasId ? Number(tugasId) : null,
+      target_emails: targetEmails,
+      title: title || 'Kelompok Dossiq',
+      body: body || 'Ada pembaruan di kelompokmu.',
+      url: targetUrl,
+      tag: `dossiq-group-${kelompokId}`
+    });
+  } catch (err) {
+    console.warn('[Dossiq Notif] notifyGroupEvent skipped:', err?.message || err);
+  }
+}
+
 // =====================================================
 // 5. BANNER NOTIFIKASI DALAM APLIKASI (GAYA APPLE)
 // =====================================================
@@ -527,6 +549,16 @@ function startDossiqNotifRealtime() {
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'tugas_kelompok_chat' },
       (payload) => handleRealtimeGroupChatInsert(payload?.new)
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'tugas_kelompok' },
+      () => handleRealtimeKelompokSync()
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'tugas_kelompok_anggota' },
+      (payload) => handleRealtimeKelompokMemberChange(payload)
     )
     .subscribe();
 }
@@ -962,3 +994,56 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+async function handleRealtimeKelompokSync() {
+  if (typeof reloadKelompokTablesOnly !== 'function') return;
+  try {
+    await reloadKelompokTablesOnly();
+    if (typeof renderTugas === 'function') renderTugas();
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
+    if (typeof activeDetailTugasId !== 'undefined' && activeDetailTugasId && typeof renderTugasDetailBody === 'function') {
+      renderTugasDetailBody();
+    }
+  } catch (_) {}
+}
+
+async function handleRealtimeKelompokMemberChange(payload) {
+  await handleRealtimeKelompokSync();
+  if (payload?.eventType !== 'INSERT' || !payload?.new) return;
+
+  const row = payload.new;
+  const myEmail = typeof getMyEmailLower === 'function' ? getMyEmailLower() : '';
+  const rowEmail = String(row.email || '').trim().toLowerCase();
+  const grp = (typeof dataKelompok !== 'undefined' ? dataKelompok : []).find(g => String(g.id) === String(row.kelompok_id));
+  if (!grp) return;
+
+  if (myEmail && rowEmail === myEmail) {
+    // Saya baru saja ditambahkan ke sebuah kelompok oleh teman!
+    playDossiqNotifSound('info');
+    showInAppNotifBanner({
+      title: `Kelompok · ${grp.nama_kelompok}`,
+      body: `Kamu sekarang tergabung di kelompok "${grp.nama_kelompok}".`,
+      icon: 'ph-users-three',
+      onClick: () => {
+        if (grp.tugas_id && typeof openTugasDetail === 'function') {
+          openTugasDetail(grp.tugas_id, 'kelompok');
+        }
+      }
+    });
+  } else if (myEmail && rowEmail !== myEmail) {
+    const myGrp = grp.tugas_id && typeof getMyGroupForTugas === 'function' ? getMyGroupForTugas(grp.tugas_id) : null;
+    if (myGrp && String(myGrp.id) === String(grp.id)) {
+      playDossiqNotifSound('info');
+      showInAppNotifBanner({
+        title: `Kelompok · ${grp.nama_kelompok}`,
+        body: `${row.nama || 'Teman'} bergabung ke kelompokmu.`,
+        icon: 'ph-user-plus',
+        onClick: () => {
+          if (grp.tugas_id && typeof openTugasDetail === 'function') {
+            openTugasDetail(grp.tugas_id, 'kelompok');
+          }
+        }
+      });
+    }
+  }
+}
