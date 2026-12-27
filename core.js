@@ -1787,7 +1787,10 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!document.getElementById('chat-media-lightbox')?.classList.contains('hidden') && typeof closeChatMediaLightbox === 'function') closeChatMediaLightbox();
+  if (!document.getElementById('chat-view-once-overlay')?.classList.contains('hidden') && typeof closeViewOnceModal === 'function') closeViewOnceModal();
+  else if (!document.getElementById('chat-media-lightbox')?.classList.contains('hidden') && typeof closeChatMediaLightbox === 'function') closeChatMediaLightbox();
+  else if (!document.getElementById('chat-sticker-maker-overlay')?.classList.contains('hidden') && typeof closeStickerMakerModal === 'function') closeStickerMakerModal();
+  else if (!document.getElementById('chat-sticker-preview-overlay')?.classList.contains('hidden') && typeof closeStickerPreviewSheet === 'function') closeStickerPreviewSheet();
   else if (!document.getElementById('avatar-lightbox-overlay')?.classList.contains('hidden') && typeof closeAvatarLightbox === 'function') closeAvatarLightbox();
   else if (!document.getElementById('chat-delete-overlay')?.classList.contains('hidden') && typeof closeChatDeleteModal === 'function') closeChatDeleteModal();
   else if (!document.getElementById('chat-action-sheet-overlay')?.classList.contains('hidden') && typeof closeChatActionSheet === 'function') closeChatActionSheet();
