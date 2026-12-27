@@ -12,12 +12,13 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Base */
+/* Base — pakai overflow-x: clip agar sticky header iOS Safari tidak hilang saat scroll */
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   background-color: #F5F5F7;
   color: #1D1D1F;
+  overflow-x: clip;
 }
 
 html.dark {
@@ -30,6 +31,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
+  overflow-x: clip;
+}
+
+#app-view {
+  overflow-x: clip;
 }
 
 /* Safe area padding untuk halaman utama di HP (di atas bottom tab bar) */
@@ -321,7 +327,14 @@ body {
    ===================================================== */
 #app-view > header,
 #shared-view > header {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+#toast {
+  top: max(1.25rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
 }
 
 #side-drawer-panel {
