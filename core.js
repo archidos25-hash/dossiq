@@ -43,7 +43,7 @@ const I18N = {
     forgot_password: 'Lupa password?',
     nav_info: 'Info', nav_matkul: 'Matkul', nav_materi: 'Materi', nav_ai: 'AI', nav_tugas: 'Tugas',
     title_pengumuman: 'Pengumuman', title_matkul: 'Mata Kuliah', title_materi: 'Materi',
-    title_tugas: 'Tugas', title_a25: 'Angkatan 2025',
+    title_tugas: 'Tugas', title_kelompok: 'Kelompok', title_a25: 'Angkatan 2025',
     add: 'Tambah', save: 'Simpan', cancel: 'Batal', delete: 'Hapus', rename: 'Ganti nama',
     share: 'Bagikan', copy: 'Salin', download: 'Unduh', read: 'Baca',
     search_materi: 'Cari judul materi dan mata kuliah...',
@@ -103,7 +103,7 @@ const I18N = {
     forgot_password: 'Forgot password?',
     nav_info: 'Info', nav_matkul: 'Courses', nav_materi: 'Materials', nav_ai: 'AI', nav_tugas: 'Tasks',
     title_pengumuman: 'Announcements', title_matkul: 'Courses', title_materi: 'Materials',
-    title_tugas: 'Tasks', title_a25: 'Class of 2025',
+    title_tugas: 'Tasks', title_kelompok: 'Groups', title_a25: 'Class of 2025',
     add: 'Add', save: 'Save', cancel: 'Cancel', delete: 'Delete', rename: 'Rename',
     share: 'Share', copy: 'Copy', download: 'Download', read: 'Read',
     search_materi: 'Search materials or courses...',
@@ -1002,6 +1002,7 @@ function renderAll() {
   renderMatkul();
   renderMateri();
   if (typeof renderTugas === 'function') renderTugas();
+  if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
   renderMahasiswa();
 }
 
@@ -1053,6 +1054,14 @@ function navigate(sec) {
     a25Btn.classList.toggle('dark:text-apple-darkBlue', sec === 'mahasiswa');
   }
 
+  const klpBtn = document.getElementById('drawer-kelompok-btn');
+  if (klpBtn) {
+    klpBtn.classList.toggle('bg-apple-blue/10', sec === 'kelompok');
+    klpBtn.classList.toggle('dark:bg-apple-darkBlue/20', sec === 'kelompok');
+    klpBtn.classList.toggle('text-apple-blue', sec === 'kelompok');
+    klpBtn.classList.toggle('dark:text-apple-darkBlue', sec === 'kelompok');
+  }
+
   document.body.classList.toggle('ai-tab-active', sec === 'ai');
   if (typeof syncAiViewport === 'function') syncAiViewport();
 
@@ -1094,6 +1103,13 @@ function closeSideDrawer() {
 function openA25FromDrawer() {
   closeSideDrawer();
   navigate('mahasiswa');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openKelompokFromDrawer() {
+  closeSideDrawer();
+  navigate('kelompok');
+  if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1752,6 +1768,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!document.getElementById('confirm-overlay')?.classList.contains('hidden')) closeConfirmDialog(false);
+  else if (!document.getElementById('submitter-overlay')?.classList.contains('hidden') && typeof closeSubmitterModal === 'function') closeSubmitterModal();
   else if (!document.getElementById('rename-overlay')?.classList.contains('hidden') && typeof closeRenameModal === 'function') closeRenameModal();
   else if (!document.getElementById('share-overlay')?.classList.contains('hidden') && typeof closeShareModal === 'function') closeShareModal();
   else if (!document.getElementById('settings-overlay')?.classList.contains('hidden')) closeSettingsModal();
