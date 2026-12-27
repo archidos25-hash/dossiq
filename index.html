@@ -115,7 +115,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -127,9 +127,9 @@
 <body class="min-h-screen w-full overflow-x-clip selection:bg-apple-blue/15 selection:text-apple-blue dark:selection:bg-apple-darkBlue/25 dark:selection:text-apple-darkBlue">
 
   <!-- TOAST -->
-  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-full bg-apple-ink/95 dark:bg-[#2C2C2E]/95 border border-white/10 text-white text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 flex items-center gap-2 max-w-[90vw]">
-    <i id="toast-icon" class="ph-fill ph-check-circle text-apple-green text-base shrink-0"></i>
-    <span id="toast-msg" class="truncate"></span>
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-2xl bg-apple-ink/95 dark:bg-[#2C2C2E]/95 border border-white/10 text-white text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 flex items-start gap-2 max-w-[92vw] sm:max-w-md">
+    <i id="toast-icon" class="ph-fill ph-check-circle text-apple-green text-base shrink-0 mt-0.5"></i>
+    <span id="toast-msg" class="leading-snug break-words [overflow-wrap:anywhere]"></span>
   </div>
 
   <!-- ===================================================== -->
@@ -161,9 +161,9 @@
   <!-- ===================================================== -->
   <!-- HALAMAN LOGIN                                         -->
   <!-- ===================================================== -->
-  <section id="auth-view" class="relative min-h-screen flex flex-col justify-center items-center px-5 py-12 bg-apple-bg dark:bg-apple-darkBg transition-colors">
+  <section id="auth-view" class="fixed inset-0 z-20 h-[100dvh] w-full overflow-hidden flex flex-col justify-center items-center px-5 py-6 bg-apple-bg dark:bg-apple-darkBg transition-colors">
     <!-- Top Right Controls: Language + Theme -->
-    <div class="fixed top-4 right-4 flex items-center gap-2">
+    <div class="auth-top-controls fixed top-4 right-4 flex items-center gap-2">
       <button type="button" onclick="toggleLanguageQuick()" id="auth-lang-btn"
         class="h-9 px-3 rounded-full bg-white/90 dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.12] text-apple-ink dark:text-apple-darkInk text-[12px] font-semibold shadow-sm hover:scale-105 active:scale-95 transition">
         ID
@@ -176,7 +176,7 @@
 
     <div class="w-full max-w-[380px]">
       <!-- Brand Logo -->
-      <div class="text-center mb-8">
+      <div class="text-center mb-6">
         <div class="no-save-wrap inline-flex items-center justify-center w-16 h-16 rounded-[18px] bg-white border border-black/[0.07] dark:border-white/[0.12] overflow-hidden mb-4 shadow-md">
           <img src="icon.png" alt="Dossiq" draggable="false" oncontextmenu="return false;" class="no-save-img w-full h-full object-cover" />
         </div>
@@ -264,9 +264,7 @@
         <!-- Right Controls -->
         <div class="flex items-center gap-1.5 shrink-0">
           <span id="user-pill" class="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-apple-sub dark:text-apple-darkSub bg-black/[0.04] dark:bg-white/[0.08] px-2.5 py-1 rounded-full"></span>
-          <span id="admin-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-apple-ink dark:bg-white text-white dark:text-apple-ink">
-            Admin
-          </span>
+          <span id="admin-badge" class="hidden" aria-hidden="true"></span>
           <button type="button" onclick="toggleTheme()" aria-label="Ganti tema"
             class="theme-toggle-btn w-8 h-8 rounded-full flex items-center justify-center text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
             <i class="theme-icon ph ph-moon text-[18px]"></i>
@@ -809,7 +807,7 @@
 
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas) -->
   <script src="core.js?v=4"></script>
-  <script src="ai.js?v=4"></script>
-  <script src="tugas.js?v=4"></script>
+  <script src="ai.js?v=5"></script>
+  <script src="tugas.js?v=5"></script>
 </body>
 </html>
