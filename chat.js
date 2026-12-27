@@ -63,8 +63,10 @@ function findGroupChatMsgById(msgId) {
     .find(m => String(m.id) === String(msgId)) || null;
 }
 
-function getChatMsgPreviewForNotif(msgType, text, mediaName, pollQuestion) {
+function getChatMsgPreviewForNotif(msgType, text, mediaName, pollQuestion, viewOnce = false) {
   const cleanText = String(text || '').trim();
+  if (viewOnce && msgType === 'image') return '🔒 Foto sekali lihat';
+  if (viewOnce && msgType === 'video') return '🔒 Video sekali lihat';
   if (msgType === 'image') return cleanText ? `📷 Foto: ${cleanText}` : '📷 Mengirim foto';
   if (msgType === 'video') return cleanText ? `🎥 Video: ${cleanText}` : '🎥 Mengirim video';
   if (msgType === 'document') return `📄 Dokumen: ${mediaName || cleanText || 'File'}`;
@@ -101,6 +103,9 @@ function formatChatDayDivider(iso) {
 
 function resetChatComposerState() {
   chatAttachMenuOpen = false;
+  if (typeof chatStickerDrawerOpen !== 'undefined') chatStickerDrawerOpen = false;
+  if (typeof cleanupVoiceRecorderResources === 'function') cleanupVoiceRecorderResources();
+  if (typeof stopActiveVoiceNotePlayback === 'function') stopActiveVoiceNotePlayback();
   if (chatPendingMedia?.previewUrl && String(chatPendingMedia.previewUrl).startsWith('blob:')) {
     try { URL.revokeObjectURL(chatPendingMedia.previewUrl); } catch (_) {}
   }
@@ -268,6 +273,7 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
       </div>`;
   })() : '';
 
+  const canViewOnce = chatPendingMedia && (chatPendingMedia.kind === 'image' || chatPendingMedia.kind === 'video');
   const pendingPreviewHtml = chatPendingMedia ? `
     <div class="relative flex items-center gap-2.5 p-2 pr-9 mb-2 rounded-[14px] bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.08] dark:border-white/[0.12]">
       ${chatPendingMedia.kind === 'image' && chatPendingMedia.previewUrl
@@ -278,7 +284,20 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
       }
       <div class="min-w-0 flex-1">
         <div class="text-[13px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(chatPendingMedia.name)}</div>
-        <div class="text-[11px] text-apple-muted dark:text-apple-darkMuted">${formatFileSize(chatPendingMedia.size)}</div>
+        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+          <span class="text-[11px] text-apple-muted dark:text-apple-darkMuted">${formatFileSize(chatPendingMedia.size)}</span>
+          ${canViewOnce && typeof togglePendingViewOnce === 'function' ? `
+            <button type="button" onclick="togglePendingViewOnce()"
+              class="px-2 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+                chatPendingMedia.viewOnce
+                  ? 'bg-apple-green text-white shadow-sm'
+                  : 'bg-black/[0.07] dark:bg-white/[0.12] text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white'
+              }">
+              <i class="ph-fill ph-number-circle-one text-[13px]"></i>
+              <span>Sekali lihat</span>
+            </button>
+          ` : ''}
+        </div>
       </div>
       <button type="button" onclick="clearPendingChatMedia()" aria-label="Batal lampiran"
         class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/[0.09] dark:bg-white/[0.15] hover:bg-apple-red hover:text-white text-apple-sub dark:text-apple-darkSub flex items-center justify-center transition">
@@ -314,6 +333,62 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
       </button>
     </div>` : '';
 
+  const isRecording = Boolean(typeof chatIsRecordingVn !== 'undefined' && chatIsRecordingVn);
+  const stickerOpen = Boolean(typeof chatStickerDrawerOpen !== 'undefined' && chatStickerDrawerOpen);
+  const stickerDrawerHtml = (stickerOpen && typeof buildChatStickerDrawerHtml === 'function')
+    ? buildChatStickerDrawerHtml()
+    : '';
+  const showSendByDefault = Boolean(chatEditingMsgId || chatPendingMedia);
+  const hasVoiceSupport = typeof startVoiceNoteRecording === 'function';
+
+  const composerFormHtml = isRecording
+    ? `
+      <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[20px] bg-apple-red/10 dark:bg-apple-red/15 border border-apple-red/25">
+        <button type="button" onclick="cancelVoiceNoteRecording()" aria-label="Batal rekam"
+          class="w-10 h-10 rounded-full bg-white dark:bg-apple-darkCard text-apple-red hover:bg-apple-red hover:text-white flex items-center justify-center shrink-0 transition">
+          <i class="ph-bold ph-trash text-[18px]"></i>
+        </button>
+        <div class="flex items-center gap-2 min-w-0 flex-1 justify-center">
+          <span class="w-2.5 h-2.5 rounded-full bg-apple-red animate-pulse shrink-0"></span>
+          <span id="td-vn-timer" class="text-[14.5px] font-bold text-apple-ink dark:text-apple-darkInk tabular-nums">${typeof formatVnTime === 'function' ? formatVnTime(chatVnSeconds || 0) : '0:00'}</span>
+          <span class="text-[12.5px] text-apple-sub dark:text-apple-darkSub truncate">Merekam suara...</span>
+        </div>
+        <button type="button" onclick="stopAndSendVoiceNote()" aria-label="Kirim pesan suara"
+          class="w-10 h-10 rounded-full bg-apple-green hover:bg-[#2DB84E] text-white flex items-center justify-center shrink-0 shadow-sm transition">
+          <i class="ph-bold ph-paper-plane-right text-[17px]"></i>
+        </button>
+      </div>`
+    : `
+      <form onsubmit="handleGroupChatSubmit(event)" class="flex items-end gap-1.5">
+        ${!chatEditingMsgId ? `
+          <button type="button" onclick="toggleChatAttachMenu()" aria-label="Lampirkan"
+            class="w-9 h-9 rounded-full ${chatAttachMenuOpen ? 'bg-apple-ink dark:bg-white text-white dark:text-apple-ink rotate-45' : 'bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white'} flex items-center justify-center shrink-0 transition duration-150">
+            <i class="ph-bold ph-plus text-[17px]"></i>
+          </button>
+          ${typeof toggleChatStickerDrawer === 'function' ? `
+            <button type="button" onclick="toggleChatStickerDrawer()" aria-label="Stiker"
+              class="w-9 h-9 rounded-full ${stickerOpen ? 'bg-apple-blue dark:bg-apple-darkBlue text-white' : 'bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white'} flex items-center justify-center shrink-0 transition">
+              <i class="ph-bold ph-smiley-sticker text-[18px]"></i>
+            </button>
+          ` : ''}
+        ` : ''}
+        <textarea id="td-chat-input" rows="1"
+          oninput="autoResizeTextarea(this); if (typeof syncChatSendOrMicButton === 'function') syncChatSendOrMicButton()"
+          onkeydown="handleGroupChatKeydown(event)"
+          placeholder="${chatEditingMsgId ? 'Edit pesan...' : (chatPendingMedia ? 'Tambah keterangan...' : (currentLang === 'en' ? 'Write a message...' : 'Tulis pesan...'))}"
+          class="apple-input flex-1 px-3.5 py-2 rounded-[18px] text-[14.5px] resize-none max-h-28 leading-snug"></textarea>
+        <button id="td-chat-send-btn" type="submit" aria-label="Kirim"
+          class="${hasVoiceSupport && !showSendByDefault ? 'hidden ' : ''}w-10 h-10 rounded-full ${chatEditingMsgId ? 'bg-apple-green hover:bg-[#2DB84E]' : 'bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover'} disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition">
+          <i class="ph-bold ${chatEditingMsgId ? 'ph-check' : 'ph-paper-plane-right'} text-[17px]"></i>
+        </button>
+        ${hasVoiceSupport ? `
+          <button id="td-chat-mic-btn" type="button" onclick="startVoiceNoteRecording()" aria-label="Rekam pesan suara"
+            class="${showSendByDefault ? 'hidden ' : ''}w-10 h-10 rounded-full bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white flex items-center justify-center shrink-0 transition">
+            <i class="ph-fill ph-microphone text-[18px]"></i>
+          </button>
+        ` : ''}
+      </form>`;
+
   return `
     <div class="flex-1 flex flex-col min-h-0 gap-2">
       <div id="td-chat-messages" class="flex-1 overflow-y-auto px-1 py-1 space-y-2.5 min-h-0">
@@ -324,29 +399,15 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
         ${editingBanner}
         ${pendingPreviewHtml}
         ${attachMenuHtml}
+        ${stickerDrawerHtml}
 
         <!-- Hidden file inputs -->
         <input id="td-camera-input" type="file" accept="image/*" capture="environment" onchange="handleChatFilePicked(event, 'camera')" class="hidden" />
         <input id="td-gallery-input" type="file" accept="image/*,video/*" onchange="handleChatFilePicked(event, 'gallery')" class="hidden" />
         <input id="td-doc-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" onchange="handleChatFilePicked(event, 'document')" class="hidden" />
+        <input id="td-sticker-file-input" type="file" accept="image/*" onchange="if (typeof handleStickerPhotoPicked === 'function') handleStickerPhotoPicked(event)" class="hidden" />
 
-        <form onsubmit="handleGroupChatSubmit(event)" class="flex items-end gap-1.5">
-          ${!chatEditingMsgId ? `
-            <button type="button" onclick="toggleChatAttachMenu()" aria-label="Lampirkan"
-              class="w-10 h-10 rounded-full ${chatAttachMenuOpen ? 'bg-apple-ink dark:bg-white text-white dark:text-apple-ink rotate-45' : 'bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white'} flex items-center justify-center shrink-0 transition duration-150">
-              <i class="ph-bold ph-plus text-[18px]"></i>
-            </button>
-          ` : ''}
-          <textarea id="td-chat-input" rows="1"
-            oninput="autoResizeTextarea(this)"
-            onkeydown="handleGroupChatKeydown(event)"
-            placeholder="${chatEditingMsgId ? 'Edit pesan...' : (chatPendingMedia ? 'Tambah keterangan...' : (currentLang === 'en' ? 'Write a message...' : 'Tulis pesan...'))}"
-            class="apple-input flex-1 px-3.5 py-2.5 rounded-[18px] text-[14.5px] resize-none max-h-28 leading-snug"></textarea>
-          <button id="td-chat-send-btn" type="submit" aria-label="Kirim"
-            class="w-10 h-10 rounded-full ${chatEditingMsgId ? 'bg-apple-green hover:bg-[#2DB84E]' : 'bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover'} disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition">
-            <i class="ph-bold ${chatEditingMsgId ? 'ph-check' : 'ph-paper-plane-right'} text-[17px]"></i>
-          </button>
-        </form>
+        ${composerFormHtml}
       </div>
     </div>
   `;
@@ -437,6 +498,14 @@ function buildChatMediaInnerHtml(msg, isMe) {
 
   if (msgType === 'poll') {
     return buildPollCardHtml(msg, isMe);
+  }
+
+  if (msgType === 'voice' && url && typeof buildVoiceNoteBubbleHtml === 'function') {
+    return buildVoiceNoteBubbleHtml(msg, isMe);
+  }
+
+  if (msg.view_once && (msgType === 'image' || msgType === 'video') && typeof buildViewOnceBubbleHtml === 'function') {
+    return buildViewOnceBubbleHtml(msg, isMe);
   }
 
   if (msgType === 'image' && url) {
@@ -544,6 +613,64 @@ function buildGroupChatBubbleHtml(msg, myEmail) {
             </div>
           </div>
           <div class="ai-markdown text-[13.5px] text-apple-ink dark:text-apple-darkInk">${renderSafeMarkdown(text)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Stiker tampil melayang bersih tanpa kotak bubble tebal (ala WA)
+  if (String(msg.msg_type || '') === 'sticker' && msg.media_url) {
+    const stickerUrl = escapeHtml(msg.media_url);
+    if (isMe) {
+      return `
+        <div class="flex flex-col items-end group" data-chat-id="${escapeHtml(msg.id)}">
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="openChatActionSheet('${escapeHtml(msg.id)}', event)" aria-label="Opsi stiker"
+              class="w-7 h-7 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.10] text-apple-muted flex items-center justify-center shrink-0 opacity-75 hover:opacity-100 transition">
+              <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+            </button>
+            <button type="button" onclick="if (typeof openStickerPreviewSheet === 'function') openStickerPreviewSheet('${stickerUrl}')"
+              class="active:scale-95 transition">
+              <img src="${stickerUrl}" alt="Stiker" loading="lazy" class="w-32 h-32 object-contain drop-shadow-md" />
+            </button>
+          </div>
+          <span class="text-[10px] text-apple-muted dark:text-apple-darkMuted mt-0.5 px-1">${escapeHtml(timeStr)}</span>
+        </div>
+      `;
+    }
+
+    const senderMhsSt = (typeof findStudentForProfile === 'function')
+      ? (findStudentForProfile(senderEmail) || findStudentForProfile(senderName))
+      : null;
+    const liveSenderSt = senderMhsSt && typeof getDisplayNameFor === 'function'
+      ? getDisplayNameFor(senderMhsSt, senderName)
+      : senderName;
+    const profArgSt = senderMhsSt ? String(senderMhsSt.id) : escapeHtml(senderEmail || senderName);
+    const avSt = typeof renderAvatarCircleHtml === 'function'
+      ? renderAvatarCircleHtml(senderMhsSt?.foto_url, liveSenderSt, 'w-7 h-7', 'text-[10px]')
+      : '';
+
+    return `
+      <div class="flex items-end gap-2 group" data-chat-id="${escapeHtml(msg.id)}">
+        <button type="button" onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal('${profArgSt}')" class="shrink-0 mb-4 active:scale-95 transition">
+          ${avSt}
+        </button>
+        <div class="flex flex-col items-start">
+          <button type="button" onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal('${profArgSt}')"
+            class="text-[11px] font-semibold text-apple-blue dark:text-apple-darkBlue hover:underline mb-0.5 px-1">
+            ${escapeHtml(liveSenderSt)}
+          </button>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="if (typeof openStickerPreviewSheet === 'function') openStickerPreviewSheet('${stickerUrl}')"
+              class="active:scale-95 transition">
+              <img src="${stickerUrl}" alt="Stiker" loading="lazy" class="w-32 h-32 object-contain drop-shadow-md" />
+            </button>
+            <button type="button" onclick="openChatActionSheet('${escapeHtml(msg.id)}', event)" aria-label="Opsi stiker"
+              class="w-7 h-7 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.10] text-apple-muted flex items-center justify-center shrink-0 opacity-75 hover:opacity-100 transition">
+              <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+            </button>
+          </div>
+          <span class="text-[10px] text-apple-muted dark:text-apple-darkMuted mt-0.5 px-1">${escapeHtml(timeStr)}</span>
         </div>
       </div>
     `;
@@ -715,6 +842,9 @@ function renderChatMessagesContainerOnly(scrollDown = false) {
 // =====================================================
 function toggleChatAttachMenu(forceVal = null) {
   chatAttachMenuOpen = forceVal === null ? !chatAttachMenuOpen : Boolean(forceVal);
+  if (chatAttachMenuOpen && typeof chatStickerDrawerOpen !== 'undefined') {
+    chatStickerDrawerOpen = false;
+  }
   renderTugasDetailBody();
 }
 
@@ -774,6 +904,7 @@ async function handleChatFilePicked(e, sourceKind) {
       const { blob, previewUrl, mime: outMime } = await compressChatImage(file, 1600);
       chatPendingMedia = {
         kind: 'image',
+        viewOnce: false,
         file,
         blob,
         name: file.name || `foto_${Date.now()}.jpg`,
@@ -788,6 +919,7 @@ async function handleChatFilePicked(e, sourceKind) {
       }
       chatPendingMedia = {
         kind: 'video',
+        viewOnce: false,
         file,
         blob: file,
         name: file.name || `video_${Date.now()}.mp4`,
@@ -884,7 +1016,10 @@ async function insertEnhancedGroupChatRow(kelompokId, opts) {
     media_name: opts.mediaName || null,
     media_size: opts.mediaSize || null,
     media_mime: opts.mediaMime || null,
-    poll_data: opts.pollData || null
+    media_duration: opts.mediaDuration || null,
+    poll_data: opts.pollData || null,
+    view_once: Boolean(opts.viewOnce),
+    viewed_by_users: []
   };
 
   let res = await sb.from('tugas_kelompok_chat').insert([fullRow]).select().single();
@@ -976,7 +1111,8 @@ async function handleGroupChatSubmit(e) {
       mediaUrl,
       mediaName: mediaToSend?.name || null,
       mediaSize: mediaToSend?.size || null,
-      mediaMime: mediaToSend?.mime || null
+      mediaMime: mediaToSend?.mime || null,
+      viewOnce: Boolean(mediaToSend?.viewOnce)
     });
 
     if (mediaToSend?.previewUrl && String(mediaToSend.previewUrl).startsWith('blob:')) {
@@ -995,7 +1131,7 @@ async function handleGroupChatSubmit(e) {
         tugasId: activeDetailTugasId,
         groupName: myGroup?.nama_kelompok || '',
         senderName: getMyDisplayName(),
-        messageText: getChatMsgPreviewForNotif(msgType, text, mediaToSend?.name)
+        messageText: getChatMsgPreviewForNotif(msgType, text, mediaToSend?.name, '', Boolean(mediaToSend?.viewOnce))
       }).catch(() => {});
     }
 
@@ -1067,7 +1203,8 @@ function openChatActionSheet(msgId, event) {
 
   chatActionMsgId = msgId;
   const mine = isChatMessageMine(msg);
-  const canEdit = mine && !msg.is_ai && String(msg.msg_type || 'text') !== 'poll';
+  const mType = String(msg.msg_type || 'text');
+  const canEdit = mine && !msg.is_ai && !msg.view_once && !['poll', 'voice', 'sticker'].includes(mType);
   const hasText = Boolean(String(msg.content || '').trim());
 
   const body = document.getElementById('chat-action-sheet-body');
