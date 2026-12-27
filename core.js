@@ -1787,7 +1787,12 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!document.getElementById('avatar-lightbox-overlay')?.classList.contains('hidden') && typeof closeAvatarLightbox === 'function') closeAvatarLightbox();
+  if (!document.getElementById('chat-media-lightbox')?.classList.contains('hidden') && typeof closeChatMediaLightbox === 'function') closeChatMediaLightbox();
+  else if (!document.getElementById('avatar-lightbox-overlay')?.classList.contains('hidden') && typeof closeAvatarLightbox === 'function') closeAvatarLightbox();
+  else if (!document.getElementById('chat-delete-overlay')?.classList.contains('hidden') && typeof closeChatDeleteModal === 'function') closeChatDeleteModal();
+  else if (!document.getElementById('chat-action-sheet-overlay')?.classList.contains('hidden') && typeof closeChatActionSheet === 'function') closeChatActionSheet();
+  else if (!document.getElementById('chat-poll-voters-overlay')?.classList.contains('hidden') && typeof closePollVotersModal === 'function') closePollVotersModal();
+  else if (!document.getElementById('chat-poll-overlay')?.classList.contains('hidden') && typeof closeCreatePollModal === 'function') closeCreatePollModal();
   else if (!document.getElementById('confirm-overlay')?.classList.contains('hidden')) closeConfirmDialog(false);
   else if (!document.getElementById('birthday-story-overlay')?.classList.contains('hidden') && typeof closeBirthdayStoryModal === 'function') closeBirthdayStoryModal();
   else if (!document.getElementById('edit-profile-overlay')?.classList.contains('hidden') && typeof closeEditMyProfileModal === 'function') closeEditMyProfileModal();
