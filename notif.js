@@ -181,6 +181,7 @@ async function registerDossiqServiceWorker() {
   if (!('serviceWorker' in navigator)) return null;
   try {
     notifSwReg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    notifSwReg.update().catch(() => {});
     return notifSwReg;
   } catch (err) {
     console.error('[Dossiq Notif] SW register error:', err);
@@ -234,8 +235,10 @@ async function savePushSubscriptionToDb(subscription) {
 
   if (error) {
     console.error('[Dossiq Notif] savePushSubscriptionToDb error:', error);
+    window.__dossiqLastSubError = error.message || 'DB error';
     return false;
   }
+  window.__dossiqLastSubError = '';
   return true;
 }
 
@@ -378,10 +381,13 @@ async function sendTestSelfNotification() {
     });
     playDossiqNotifSound('chat');
     if (res?.sent > 0) {
-      showToast(isEn ? 'Test notification sent!' : 'Notifikasi tes terkirim!');
+      showToast(isEn ? 'Test notification sent!' : 'Notifikasi tes terkirim! Cek bar notifikasi HP.');
     } else {
+      const detail = res?.failed_detail
+        ? res.failed_detail
+        : (res?.error || `sent=${res?.sent ?? '?'}, total=${res?.total ?? '?'}`);
       showToast(
-        isEn ? 'No active device found. Try toggling notifications off and on.' : 'Perangkat belum terdaftar. Coba matikan lalu aktifkan lagi.',
+        (isEn ? 'Push failed: ' : 'Push gagal: ') + detail,
         true
       );
     }
@@ -414,7 +420,7 @@ async function sendPushViaEdge(type, payload = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || `HTTP ${res.status}`);
+    throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
   }
   return data;
 }
