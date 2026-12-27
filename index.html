@@ -116,6 +116,12 @@
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="style.css?v=5" />
+  <style>
+    input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear {
+      display: none;
+    }
+  </style>
 
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -213,10 +219,17 @@
                 Lupa password?
               </button>
             </div>
-            <input id="auth-password" type="password" required minlength="6"
-              data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
-              autocomplete="current-password"
-              class="apple-input w-full px-3.5 py-3 rounded-[12px] text-[15px] placeholder:text-apple-muted/70 dark:placeholder:text-apple-darkMuted/70" />
+            <div class="relative">
+              <input id="auth-password" type="password" required minlength="6"
+                data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
+                autocomplete="current-password"
+                class="apple-input w-full pl-3.5 pr-11 py-3 rounded-[12px] text-[15px] placeholder:text-apple-muted/70 dark:placeholder:text-apple-darkMuted/70" />
+              <button type="button" tabindex="-1" onclick="togglePasswordVisibility('auth-password', this)"
+                aria-label="Lihat password" aria-pressed="false"
+                class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-apple-muted dark:text-apple-darkMuted hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
+                <i class="ph ph-eye-slash text-[18px]"></i>
+              </button>
+            </div>
           </div>
 
           <p id="auth-error" class="hidden text-[12px] text-apple-red bg-apple-red/[0.08] dark:bg-apple-red/[0.15] rounded-[12px] px-3.5 py-2.5 leading-snug"></p>
@@ -728,13 +741,27 @@
         </div>
         <div>
           <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1" data-i18n="new_password_label">Password Baru</label>
-          <input id="reset-pass" type="password" required minlength="6" data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
-            class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
+          <div class="relative">
+            <input id="reset-pass" type="password" required minlength="6" data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
+              class="apple-input w-full pl-3.5 pr-11 py-2.5 rounded-[12px] text-[14px]" />
+            <button type="button" tabindex="-1" onclick="togglePasswordVisibility('reset-pass', this)"
+              aria-label="Lihat password" aria-pressed="false"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-apple-muted dark:text-apple-darkMuted hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
+              <i class="ph ph-eye-slash text-[18px]"></i>
+            </button>
+          </div>
         </div>
         <div>
           <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1" data-i18n="confirm_password_label">Ulangi Password Baru</label>
-          <input id="reset-pass-confirm" type="password" required minlength="6" data-i18n-placeholder="confirm_password_placeholder" placeholder="Ketik ulang password baru"
-            class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
+          <div class="relative">
+            <input id="reset-pass-confirm" type="password" required minlength="6" data-i18n-placeholder="confirm_password_placeholder" placeholder="Ketik ulang password baru"
+              class="apple-input w-full pl-3.5 pr-11 py-2.5 rounded-[12px] text-[14px]" />
+            <button type="button" tabindex="-1" onclick="togglePasswordVisibility('reset-pass-confirm', this)"
+              aria-label="Lihat password" aria-pressed="false"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-apple-muted dark:text-apple-darkMuted hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
+              <i class="ph ph-eye-slash text-[18px]"></i>
+            </button>
+          </div>
         </div>
         <p id="reset-error" class="hidden text-[12px] text-apple-red bg-apple-red/10 rounded-[10px] px-3 py-2"></p>
         <button id="reset-submit-btn" type="submit" data-i18n="reset_password_btn"
@@ -805,10 +832,27 @@
     </div>
   </div>
 
+  <!-- Helper Toggle Lihat/Sembunyikan Password -->
+  <script>
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      const icon = btn.querySelector('i');
+      if (icon) {
+        icon.className = show ? 'ph ph-eye text-[18px]' : 'ph ph-eye-slash text-[18px]';
+      }
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
+      inp.focus();
+    }
+  </script>
+
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas -> notif) -->
   <script src="core.js?v=4"></script>
   <script src="ai.js?v=6"></script>
-  <script src="tugas.js?v=7"></script>
+  <script src="tugas.js?v=8"></script>
   <script src="notif.js?v=1"></script>
 </body>
 </html>
