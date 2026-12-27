@@ -206,7 +206,6 @@
           <div>
             <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1.5" data-i18n="nim_label">2 Digit NIM Terakhir</label>
             <input id="auth-nim" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required
-              data-i18n-placeholder="nim_placeholder" placeholder="Contoh: 74"
               autocomplete="username"
               class="apple-input w-full px-3.5 py-3 rounded-[12px] text-[15px] placeholder:text-apple-muted/70 dark:placeholder:text-apple-darkMuted/70 tracking-wider font-medium" />
           </div>
@@ -221,7 +220,6 @@
             </div>
             <div class="relative">
               <input id="auth-password" type="password" required minlength="6"
-                data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
                 autocomplete="current-password"
                 class="apple-input w-full pl-3.5 pr-11 py-3 rounded-[12px] text-[15px] placeholder:text-apple-muted/70 dark:placeholder:text-apple-darkMuted/70" />
               <button type="button" tabindex="-1" onclick="togglePasswordVisibility('auth-password', this)"
@@ -574,8 +572,8 @@
   <!-- MODAL READER PDF (1 Tombol Popout + Tombol Unduh Atas)-->
   <!-- ===================================================== -->
   <div id="reader-overlay" onclick="if (event.target === this) closeReaderModal()"
-    class="sheet-overlay fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white dark:bg-apple-darkCard w-full sm:max-w-4xl h-[92vh] sm:h-[88vh] rounded-t-[24px] sm:rounded-[24px] shadow-2xl border border-black/[0.06] dark:border-white/[0.10] flex flex-col overflow-hidden">
+    class="sheet-overlay fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-apple-darkCard w-full sm:max-w-4xl h-[94dvh] sm:h-[90dvh] min-h-0 rounded-t-[24px] sm:rounded-[24px] shadow-2xl border border-black/[0.06] dark:border-white/[0.10] flex flex-col overflow-hidden">
       <div class="sheet-handle sm:hidden"></div>
       <!-- Reader Header -->
       <div class="flex items-center justify-between gap-2.5 px-4 sm:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.09] bg-white dark:bg-apple-darkCard shrink-0">
@@ -603,15 +601,15 @@
       </div>
 
       <!-- Reader Frame Container + Penutup Tombol Pop-out Bawaan Google Drive -->
-      <div class="relative flex-1 bg-apple-bg dark:bg-[#121214]">
-        <div id="reader-loading" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-apple-sub dark:text-apple-darkSub text-[13px] pointer-events-none">
+      <div class="relative flex-1 min-h-0 w-full overflow-hidden bg-apple-bg dark:bg-[#121214]">
+        <div id="reader-loading" class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-apple-sub dark:text-apple-darkSub text-[13px] pointer-events-none">
           <i class="ph ph-spinner-gap animate-spin text-2xl text-apple-blue dark:text-apple-darkBlue"></i>
           <span data-i18n="loading_preview">Memuat dokumen...</span>
         </div>
-        <div id="reader-drive-shield" class="hidden absolute top-0 right-0 w-[64px] h-[64px] z-20 bg-[#202124] pointer-events-auto"></div>
+        <div id="reader-drive-shield" class="hidden absolute top-0 right-0 w-[64px] h-[64px] z-30 bg-[#202124] pointer-events-auto"></div>
         <iframe id="reader-iframe" src="about:blank" allow="autoplay" allowfullscreen
           onload="handleReaderLoaded()"
-          class="relative z-10 w-full h-full border-0 bg-transparent"></iframe>
+          class="absolute inset-0 z-10 w-full h-full border-0 bg-white dark:bg-[#121214]"></iframe>
       </div>
     </div>
   </div>
@@ -729,7 +727,7 @@
       <form id="reset-form" onsubmit="handleResetPasswordSubmit(event)" class="p-5 space-y-4 overflow-y-auto">
         <div>
           <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1" data-i18n="nim_label">2 Digit NIM Terakhir</label>
-          <input id="reset-nim" type="text" inputmode="numeric" maxlength="2" required placeholder="74"
+          <input id="reset-nim" type="text" inputmode="numeric" maxlength="2" required
             class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px] font-medium tracking-wider" />
         </div>
         <div>
@@ -742,7 +740,7 @@
         <div>
           <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1" data-i18n="new_password_label">Password Baru</label>
           <div class="relative">
-            <input id="reset-pass" type="password" required minlength="6" data-i18n-placeholder="password_placeholder" placeholder="Minimal 6 karakter"
+            <input id="reset-pass" type="password" required minlength="6"
               class="apple-input w-full pl-3.5 pr-11 py-2.5 rounded-[12px] text-[14px]" />
             <button type="button" tabindex="-1" onclick="togglePasswordVisibility('reset-pass', this)"
               aria-label="Lihat password" aria-pressed="false"
@@ -754,7 +752,7 @@
         <div>
           <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1" data-i18n="confirm_password_label">Ulangi Password Baru</label>
           <div class="relative">
-            <input id="reset-pass-confirm" type="password" required minlength="6" data-i18n-placeholder="confirm_password_placeholder" placeholder="Ketik ulang password baru"
+            <input id="reset-pass-confirm" type="password" required minlength="6"
               class="apple-input w-full pl-3.5 pr-11 py-2.5 rounded-[12px] text-[14px]" />
             <button type="button" tabindex="-1" onclick="togglePasswordVisibility('reset-pass-confirm', this)"
               aria-label="Lihat password" aria-pressed="false"
@@ -852,7 +850,7 @@
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas -> notif) -->
   <script src="core.js?v=4"></script>
   <script src="ai.js?v=6"></script>
-  <script src="tugas.js?v=9"></script>
+  <script src="tugas.js?v=10"></script>
   <script src="notif.js?v=3"></script>
 </body>
 </html>
