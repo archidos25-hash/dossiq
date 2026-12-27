@@ -349,7 +349,7 @@ async function openAiConversation(convId) {
   } else {
     aiMessages = (data || []).map(row => ({
       id: row.id,
-      role: row.role,
+      role: row.role === 'user' ? 'user' : 'assistant',
       content: row.content || '',
       sources: Array.isArray(row.sources) ? row.sources : [],
       attachments: Array.isArray(row.attachments) ? row.attachments : [],
@@ -1189,7 +1189,7 @@ async function saveEditedAiMessage(idx) {
     const historyForApi = aiMessages
       .slice(0, idx)
       .slice(-10)
-      .map(m => ({ role: m.role, content: m.content }));
+      .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
 
     const data = await callDossiqAiEndpoint({
       question: newText,
@@ -1384,10 +1384,13 @@ async function persistAiMessageRow(conversationId, role, content, sources = [], 
     ? attachments.map(a => ({ name: a.name, kind: a.kind, size: a.size }))
     : [];
 
+  // Sesuai constraint ai_messages_role_check di Supabase: hanya 'user' atau 'model'
+  const dbRole = role === 'user' ? 'user' : 'model';
+
   const fullRow = {
     conversation_id: conversationId,
     user_id: userId,
-    role,
+    role: dbRole,
     content,
     sources: cleanSources,
     web_sources: [],
@@ -1400,7 +1403,7 @@ async function persistAiMessageRow(conversationId, role, content, sources = [], 
     res = await sb.from('ai_messages').insert([{
       conversation_id: conversationId,
       user_id: userId,
-      role,
+      role: dbRole,
       content,
       sources: cleanSources
     }]).select().single();
@@ -1514,7 +1517,7 @@ async function handleAiSubmit(e) {
     // Siapkan riwayat ringkas (10 pesan terakhir) untuk konteks
     const historyForApi = aiMessages
       .slice(-11, -1)
-      .map(m => ({ role: m.role, content: m.content }));
+      .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
 
     const apiAttachments = attachmentsToSend.map(a => ({
       name: a.name,
