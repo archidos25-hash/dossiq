@@ -689,7 +689,10 @@ function handleRealtimeGroupChatInsert(row) {
   // Sedang di tab lain / modal tertutup: bunyikan nada dering chat ala WA + tampilkan banner
   playDossiqNotifSound('chat');
   const sender = row.sender_name || (row.is_ai ? 'Dossiq AI' : 'Teman');
-  const text = String(row.content ?? row.message ?? row.pesan ?? '').trim();
+  const rawText = String(row.content ?? row.message ?? row.pesan ?? '').trim();
+  const text = (typeof getChatMsgPreviewForNotif === 'function')
+    ? getChatMsgPreviewForNotif(row.msg_type || 'text', rawText, row.media_name, row.poll_data?.question)
+    : (rawText || 'Pesan baru');
   const title = groupObj?.nama_kelompok ? `Diskusi · ${groupObj.nama_kelompok}` : 'Diskusi Kelompok';
 
   showInAppNotifBanner({
