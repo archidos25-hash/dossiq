@@ -46,6 +46,12 @@ function findMahasiswaByEmail(email) {
   return dataMahasiswa.find(m => String(m.email || '').trim().toLowerCase() === em) || null;
 }
 
+function getMyMahasiswaId() {
+  if (currentMahasiswa && currentMahasiswa.id != null) return currentMahasiswa.id;
+  const hit = findMahasiswaByEmail(getMyEmailLower());
+  return hit && hit.id != null ? hit.id : null;
+}
+
 function getGroupsForTugas(tugasId) {
   return dataKelompok.filter(g => String(g.tugas_id) === String(tugasId));
 }
@@ -56,13 +62,16 @@ function getMembersForGroup(kelompokId) {
 
 function getMyGroupForTugas(tugasId) {
   const myEmail = getMyEmailLower();
-  if (!myEmail) return null;
+  const myMhsId = getMyMahasiswaId();
+  if (!myEmail && myMhsId == null) return null;
   const groups = getGroupsForTugas(tugasId);
   for (const g of groups) {
     const members = getMembersForGroup(g.id);
-    if (members.some(a => String(a.email || '').trim().toLowerCase() === myEmail)) {
-      return g;
-    }
+    const matched = members.some(a =>
+      (myEmail && String(a.email || '').trim().toLowerCase() === myEmail) ||
+      (myMhsId != null && a.mahasiswa_id != null && String(a.mahasiswa_id) === String(myMhsId))
+    );
+    if (matched) return g;
   }
   return null;
 }
@@ -70,6 +79,7 @@ function getMyGroupForTugas(tugasId) {
 function getGroupSubmitterName(g) {
   if (!g) return '';
   return String(
+    g.nama_pengumpul ||
     g.dikumpulkan_oleh ||
     g.submitted_by_name ||
     g.submitted_by_nama ||
@@ -446,39 +456,31 @@ async function handleQuickToggleTugas(tugasId, event) {
 // 5. UPDATE STATUS SELESAI / BELUM (INDIVIDU & KELOMPOK)
 // =====================================================
 async function updateGroupSubmissionDb(group, markDone) {
+  let userId = currentUser?.id || null;
+  if (!userId) {
+    const { data: { session } } = await sb.auth.getSession();
+    userId = session?.user?.id || null;
+  }
+
   const submitterName = markDone ? getMyDisplayName() : null;
   const nowIso = markDone ? new Date().toISOString() : null;
 
-  // Bangun kandidat kolom sesuai kolom yang sudah ada di baris kelompok
-  const candidates = [];
-  if ('dikumpulkan_oleh' in group || 'sudah_dikumpulkan' in group) {
-    const p = {};
-    if ('dikumpulkan_oleh' in group) p.dikumpulkan_oleh = submitterName;
-    if ('sudah_dikumpulkan' in group) p.sudah_dikumpulkan = markDone;
-    if ('submitted_at' in group) p.submitted_at = nowIso;
-    candidates.push(p);
-  }
-  if ('submitted_by_name' in group || 'is_submitted' in group) {
-    const p = {};
-    if ('submitted_by_name' in group) p.submitted_by_name = submitterName;
-    if ('submitted_by_email' in group) p.submitted_by_email = markDone ? getMyEmailLower() : null;
-    if ('is_submitted' in group) p.is_submitted = markDone;
-    if ('submitted_at' in group) p.submitted_at = nowIso;
-    candidates.push(p);
-  }
-  if ('submitted_by' in group) {
-    const p = { submitted_by: submitterName };
-    if ('submitted_at' in group) p.submitted_at = nowIso;
-    candidates.push(p);
-  }
-
-  // Fallback jika belum terdeteksi dari objek group
-  candidates.push(
-    { submitted_by_name: submitterName, submitted_at: nowIso },
-    { dikumpulkan_oleh: submitterName, sudah_dikumpulkan: markDone },
-    { dikumpulkan_oleh: submitterName },
-    { submitted_by: submitterName }
-  );
+  const candidates = [
+    {
+      sudah_dikumpulkan: Boolean(markDone),
+      nama_pengumpul: submitterName,
+      dikumpulkan_oleh_user_id: markDone ? userId : null,
+      dikumpulkan_at: nowIso
+    },
+    {
+      sudah_dikumpulkan: Boolean(markDone),
+      nama_pengumpul: submitterName
+    },
+    {
+      sudah_dikumpulkan: Boolean(markDone),
+      dikumpulkan_oleh: submitterName
+    }
+  ];
 
   for (const payload of candidates) {
     const { error } = await sb.from('tugas_kelompok').update(payload).eq('id', group.id);
@@ -809,6 +811,7 @@ function resetDraftGroup(tugasId) {
   const myEmail = getMyEmailLower();
   if (myEmail) {
     draftGroupMembers.push({
+      mahasiswa_id: getMyMahasiswaId(),
       email: myEmail,
       nama: getMyDisplayName(),
       nim: getMyNim()
@@ -1246,7 +1249,12 @@ function addDraftGroupMember(email) {
   const em = String(email || '').trim().toLowerCase();
   const mhs = findMahasiswaByEmail(em);
   if (!mhs || draftGroupMembers.some(m => m.email === em)) return;
-  draftGroupMembers.push({ email: em, nama: mhs.nama, nim: mhs.nim || '' });
+  draftGroupMembers.push({
+    mahasiswa_id: mhs.id,
+    email: em,
+    nama: mhs.nama,
+    nim: mhs.nim || ''
+  });
   if (!draftLeaderEmail) draftLeaderEmail = em;
   renderTugasDetailBody();
 }
@@ -1268,23 +1276,30 @@ function setDraftGroupLeader(email) {
   renderTugasDetailBody();
 }
 
-async function insertMemberRowSafe(kelompokId, member) {
-  const candidates = [
-    { kelompok_id: kelompokId, email: member.email, nama: member.nama, nim: member.nim || null },
-    { kelompok_id: kelompokId, email: member.email, nama: member.nama },
-    { kelompok_id: kelompokId, email: member.email, nama_mahasiswa: member.nama },
-    { kelompok_id: kelompokId, email: member.email }
-  ];
-  let lastErr = null;
-  for (const row of candidates) {
-    const { error } = await sb.from('tugas_kelompok_anggota').insert([row]);
-    if (!error) return;
-    lastErr = error;
-    if (!/column|schema cache/i.test(error.message || '')) {
-      throw new Error(error.message);
-    }
+async function insertMemberRowSafe(kelompokId, tugasId, member) {
+  const mhs = findMahasiswaByEmail(member.email);
+  const mahasiswaId = member.mahasiswa_id ?? mhs?.id ?? null;
+  if (mahasiswaId == null) {
+    throw new Error(
+      currentLang === 'en'
+        ? `Student record not found for ${member.nama || member.email}`
+        : `Data mahasiswa tidak ditemukan untuk ${member.nama || member.email}`
+    );
   }
-  if (lastErr) throw new Error(lastErr.message);
+
+  const exactRow = {
+    kelompok_id: Number(kelompokId),
+    tugas_id: Number(tugasId),
+    mahasiswa_id: Number(mahasiswaId),
+    email: String(member.email || '').trim().toLowerCase(),
+    nama: String(member.nama || mhs?.nama || 'Mahasiswa').trim(),
+    nim: member.nim || mhs?.nim || null
+  };
+
+  const { error } = await sb.from('tugas_kelompok_anggota').insert([exactRow]);
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 async function handleCreateGroupSubmit(e) {
@@ -1298,43 +1313,39 @@ async function handleCreateGroupSubmit(e) {
   const btn = document.getElementById('create-group-submit-btn');
   if (btn) btn.disabled = true;
 
+  let created = null;
   try {
+    let userId = currentUser?.id || null;
+    if (!userId) {
+      const { data: { session } } = await sb.auth.getSession();
+      userId = session?.user?.id || null;
+    }
+    if (!userId) {
+      throw new Error(currentLang === 'en' ? 'Session expired. Please sign in again.' : 'Sesi login tidak ditemukan. Silakan masuk ulang.');
+    }
+
     const leaderObj = draftGroupMembers.find(m => m.email === draftLeaderEmail) || draftGroupMembers[0];
     const ketuaEmail = leaderObj?.email || getMyEmailLower();
     const ketuaNama = leaderObj?.nama || getMyDisplayName();
 
-    // Insert kelompok baru dengan ketua_email & ketua_nama
-    const basePayload = {
-      tugas_id: activeDetailTugasId,
+    const payload = {
+      tugas_id: Number(activeDetailTugasId),
       nama_kelompok: namaKelompok,
+      created_by: userId,
       ketua_email: ketuaEmail,
-      ketua_nama: ketuaNama
+      ketua_nama: ketuaNama,
+      sudah_dikumpulkan: false
     };
 
-    let created = null;
-    const createCandidates = [
-      { ...basePayload, created_by: getMyEmailLower() },
-      ...(currentUser?.id ? [{ ...basePayload, created_by: currentUser.id }] : []),
-      basePayload
-    ];
-    let lastCreateErr = null;
-    for (const payload of createCandidates) {
-      const res = await sb.from('tugas_kelompok').insert([payload]).select().single();
-      if (!res.error && res.data) {
-        created = res.data;
-        lastCreateErr = null;
-        break;
-      }
-      lastCreateErr = res.error;
-      if (!/column|schema cache|invalid input syntax|uuid/i.test(res.error?.message || '')) {
-        throw new Error(res.error?.message || 'Gagal membuat kelompok');
-      }
+    const res = await sb.from('tugas_kelompok').insert([payload]).select().single();
+    if (res.error || !res.data) {
+      throw new Error(res.error?.message || 'Gagal membuat kelompok');
     }
-    if (!created) throw new Error(lastCreateErr?.message || 'Gagal membuat kelompok');
+    created = res.data;
 
-    // Tambahkan semua anggota draf ke tabel tugas_kelompok_anggota
+    // Tambahkan semua anggota draf dengan kolom wajib tugas_id & mahasiswa_id
     for (const member of draftGroupMembers) {
-      await insertMemberRowSafe(created.id, member);
+      await insertMemberRowSafe(created.id, activeDetailTugasId, member);
     }
 
     await reloadKelompokTablesOnly();
@@ -1344,6 +1355,10 @@ async function handleCreateGroupSubmit(e) {
     renderTugasDetailBody();
     await loadAndSubscribeGroupChat(created.id);
   } catch (err) {
+    // Batalkan kelompok kosong jika gagal menambahkan anggota
+    if (created?.id) {
+      await sb.from('tugas_kelompok').delete().eq('id', created.id);
+    }
     showToast((currentLang === 'en' ? 'Failed to create group: ' : 'Gagal membuat kelompok: ') + (err?.message || ''), true);
   } finally {
     if (btn) btn.disabled = false;
@@ -1355,7 +1370,8 @@ async function joinExistingGroup(kelompokId) {
   if (!myEmail || !activeDetailTugasId) return;
 
   try {
-    await insertMemberRowSafe(kelompokId, {
+    await insertMemberRowSafe(kelompokId, activeDetailTugasId, {
+      mahasiswa_id: getMyMahasiswaId(),
       email: myEmail,
       nama: getMyDisplayName(),
       nim: getMyNim()
@@ -1405,7 +1421,8 @@ async function addMemberToMyGroup(email) {
   if (!myGroup || !mhs) return;
 
   try {
-    await insertMemberRowSafe(myGroup.id, {
+    await insertMemberRowSafe(myGroup.id, activeDetailTugasId, {
+      mahasiswa_id: mhs.id,
       email: String(mhs.email).toLowerCase(),
       nama: mhs.nama,
       nim: mhs.nim || ''
