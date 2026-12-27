@@ -182,8 +182,8 @@ try {
 let isAdmin = false;
 let currentSection = 'pengumuman';
 let tugasFilter = 'belum';
-let matkulSemesterFilter = 'all';
-let materiSemesterFilter = 'all';
+let matkulSemesterFilter = '1';
+let materiSemesterFilter = '1';
 let materiVisibleLimit = 30;
 let modalType = null;
 
@@ -1098,7 +1098,8 @@ function openA25FromDrawer() {
 }
 
 function openMateriForMatkul(matkulId, semester) {
-  materiSemesterFilter = semester ? String(semester) : 'all';
+  const sems = getAvailableSemesters();
+  materiSemesterFilter = semester ? String(semester) : String(sems[0] || 1);
   renderSemesterPills();
   populateMatkulFilter();
   const sel = document.getElementById('filter-materi-matkul');
@@ -1195,15 +1196,21 @@ function renderPengumuman() {
 // =====================================================
 function renderSemesterPills() {
   const sems = getAvailableSemesters();
+  const semStrs = sems.map(String);
+  if (!semStrs.includes(String(matkulSemesterFilter))) {
+    matkulSemesterFilter = semStrs[0] || '1';
+  }
+  if (!semStrs.includes(String(materiSemesterFilter))) {
+    materiSemesterFilter = semStrs[0] || '1';
+  }
+
   const buildPills = (activeVal, handlerName) => {
     const activeCls = 'bg-apple-ink dark:bg-white text-white dark:text-apple-ink shadow-sm';
     const inactiveCls = 'bg-white dark:bg-apple-darkCard text-apple-sub dark:text-apple-darkSub border border-black/[0.08] dark:border-white/[0.10] hover:text-apple-ink dark:hover:text-white';
-    const allBtn = `<button type="button" onclick="${handlerName}('all')" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition ${activeVal === 'all' ? activeCls : inactiveCls}">${t('all')}</button>`;
-    const semBtns = sems.map(s => {
+    return sems.map(s => {
       const isAct = String(activeVal) === String(s);
       return `<button type="button" onclick="${handlerName}('${s}')" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition ${isAct ? activeCls : inactiveCls}">${t('semester')} ${s}</button>`;
     }).join('');
-    return allBtn + semBtns;
   };
 
   const mkEl = document.getElementById('filter-matkul-semester');
@@ -1505,13 +1512,13 @@ function openModal(type) {
       </div>
       <div><label class="${lbl}">Nama Dosen</label><input name="nama_dosen" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
       <div class="grid grid-cols-3 gap-2">
-        <div><label class="${lbl}">Hari</label><input name="hari" placeholder="Senin" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
-        <div><label class="${lbl}">Jam</label><input name="jam" placeholder="08.00" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
-        <div><label class="${lbl}">Ruang</label><input name="ruang" placeholder="R. 201" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+        <div><label class="${lbl}">Hari</label><input name="hari" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+        <div><label class="${lbl}">Jam</label><input name="jam" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+        <div><label class="${lbl}">Ruang</label><input name="ruang" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="${lbl}">Nama PJ</label><input name="nama_pj" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
-        <div><label class="${lbl}">No. Telp PJ</label><input name="no_telp_pj" placeholder="0812..." class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+        <div><label class="${lbl}">No. Telp PJ</label><input name="no_telp_pj" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
       </div>
       <button id="modal-submit-btn" type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">${t('save')}</button>
     `;
@@ -1537,13 +1544,12 @@ function openModal(type) {
         <input type="text" id="tugas-matkul-search" autocomplete="off" required
           oninput="handleTugasMatkulAutocomplete(this.value)"
           onfocus="handleTugasMatkulAutocomplete(this.value)"
-          placeholder="Ketik nama matkul (misal: anal)..."
           class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
         <div id="tugas-matkul-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-[14px] bg-white dark:bg-[#252528] border border-black/[0.10] dark:border-white/[0.12] shadow-xl p-1"></div>
       </div>
       <div>
         <label class="${lbl}">Judul Tugas</label>
-        <input name="judul" required placeholder="Contoh: Resume Bab 3" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
+        <input name="judul" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
@@ -1560,12 +1566,13 @@ function openModal(type) {
       </div>
       <div>
         <label class="${lbl}">Deskripsi (Opsional)</label>
-        <textarea name="deskripsi" rows="2" placeholder="Instruksi singkat atau tautan..." class="apple-input mt-1 w-full px-3.5 py-2 rounded-[12px] text-[14px]"></textarea>
+        <textarea name="deskripsi" rows="2" class="apple-input mt-1 w-full px-3.5 py-2 rounded-[12px] text-[14px]"></textarea>
       </div>
       <div>
         <label class="${lbl}">Lampiran File Soal (Semua format, opsional)</label>
-        <input id="tugas-file-input" type="file"
+        <input id="tugas-file-input" type="file" onchange="handleTugasFileChange(this)"
           class="mt-1 block w-full text-[13px] text-apple-sub dark:text-apple-darkSub file:mr-3 file:py-2 file:px-3.5 file:rounded-full file:border-0 file:text-[12px] file:font-semibold file:bg-apple-blue/12 file:text-apple-blue dark:file:bg-apple-darkBlue/25 dark:file:text-apple-darkBlue hover:file:bg-apple-blue/20 cursor-pointer" />
+        <div id="tugas-file-preview" class="hidden mt-2"></div>
       </div>
       <button id="modal-submit-btn" type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition disabled:opacity-60">${t('save')}</button>
     `;
@@ -1575,9 +1582,9 @@ function openModal(type) {
       <div><label class="${lbl}">Nama Lengkap</label><input name="nama" required class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="${lbl}">NIM</label><input name="nim" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
-        <div><label class="${lbl}">Tgl Lahir (MM-DD)</label><input name="tanggal_lahir" placeholder="03-01" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
+        <div><label class="${lbl}">Tgl Lahir (MM-DD)</label><input name="tanggal_lahir" class="apple-input mt-1 w-full px-3 py-2.5 rounded-[12px] text-[14px]" /></div>
       </div>
-      <div><label class="${lbl}">No. WhatsApp (Opsional)</label><input name="no_wa" placeholder="0812..." class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
+      <div><label class="${lbl}">No. WhatsApp (Opsional)</label><input name="no_wa" class="apple-input mt-1 w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" /></div>
       <button id="modal-submit-btn" type="submit" class="w-full py-3 rounded-[12px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white font-semibold text-[15px] transition">${t('save')}</button>
     `;
   }
@@ -1617,6 +1624,41 @@ function selectTugasMatkul(id) {
   if (hiddenId) hiddenId.value = String(id);
   if (searchEl && mk) searchEl.value = mk.nama_matkul;
   if (dd) dd.classList.add('hidden');
+}
+
+function handleTugasFileChange(input) {
+  const preview = document.getElementById('tugas-file-preview');
+  if (!preview) return;
+  const file = input?.files?.[0];
+  if (!file) {
+    preview.classList.add('hidden');
+    preview.innerHTML = '';
+    return;
+  }
+  preview.classList.remove('hidden');
+  preview.innerHTML = `
+    <div class="relative flex items-center gap-2.5 pl-3 pr-9 py-2.5 rounded-[12px] bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.08] dark:border-white/[0.10]">
+      <i class="ph-fill ph-file-text text-[18px] text-apple-blue dark:text-apple-darkBlue shrink-0"></i>
+      <div class="min-w-0 flex-1">
+        <div class="text-[13px] font-medium text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(file.name)}</div>
+        <div class="text-[11px] text-apple-muted dark:text-apple-darkMuted">${formatFileSize(file.size)}</div>
+      </div>
+      <button type="button" onclick="clearTugasFileInput()" aria-label="Hapus file"
+        class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/[0.08] dark:bg-white/[0.14] hover:bg-apple-red hover:text-white text-apple-sub dark:text-apple-darkSub flex items-center justify-center transition">
+        <i class="ph-bold ph-x text-[11px]"></i>
+      </button>
+    </div>
+  `;
+}
+
+function clearTugasFileInput() {
+  const input = document.getElementById('tugas-file-input');
+  if (input) input.value = '';
+  const preview = document.getElementById('tugas-file-preview');
+  if (preview) {
+    preview.classList.add('hidden');
+    preview.innerHTML = '';
+  }
 }
 
 function closeModal() {
