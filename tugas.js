@@ -851,26 +851,22 @@ function buildNoGroupPanelHtml(tugas) {
       const isLeader = m.email === draftLeaderEmail;
       const isMe = m.email === getMyEmailLower();
       return `
-        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[12px] bg-white dark:bg-apple-darkCard border ${
+        <div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[12px] bg-white dark:bg-apple-darkCard border ${
           isLeader ? 'border-apple-orange/50' : 'border-black/[0.06] dark:border-white/[0.08]'
         }">
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[13.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(m.nama)}</span>
-              ${isLeader ? `<span class="leader-badge shrink-0"><i class="ph-fill ph-crown text-[11px]"></i> ${t('leader')}</span>` : ''}
-            </div>
-            ${m.nim ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted">${escapeHtml(m.nim)}</div>` : ''}
+            <div class="text-[13.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(m.nama)}${isMe ? (currentLang === 'en' ? ' (You)' : ' (Kamu)') : ''}</div>
+            ${m.nim ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted mt-0.5">${escapeHtml(m.nim)}</div>` : ''}
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="setDraftGroupLeader('${escapeHtml(m.email)}')" title="${t('set_leader')}"
-              class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition flex items-center gap-1 ${
-                isLeader
-                  ? 'bg-apple-orange/15 text-[#C96A00] dark:text-[#FFB340]'
-                  : 'bg-black/[0.05] dark:bg-white/[0.08] text-apple-sub dark:text-apple-darkSub hover:text-apple-orange'
-              }">
-              <i class="${isLeader ? 'ph-fill' : 'ph'} ph-crown text-[13px]"></i>
-              <span>${isLeader ? t('leader') : t('set_leader')}</span>
-            </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${isLeader
+              ? `<span class="leader-badge shrink-0"><i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')}</span>`
+              : `<button type="button" onclick="setDraftGroupLeader('${escapeHtml(m.email)}')" title="${t('set_leader')}"
+                   class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition flex items-center gap-1 bg-black/[0.05] dark:bg-white/[0.08] text-apple-sub dark:text-apple-darkSub hover:bg-apple-orange/15 hover:text-[#C96A00] dark:hover:text-[#FFB340]">
+                   <i class="ph ph-crown text-[13px]"></i>
+                   <span>${t('set_leader')}</span>
+                 </button>`
+            }
             ${!isMe ? `
               <button type="button" onclick="removeDraftGroupMember('${escapeHtml(m.email)}')" aria-label="Hapus anggota"
                 class="w-7 h-7 rounded-full hover:bg-apple-red/12 text-apple-muted hover:text-apple-red flex items-center justify-center transition">
@@ -998,21 +994,19 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
             ${escapeHtml(initials)}
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[13.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(info.nama)}${isMe ? ' (Kamu)' : ''}</span>
-              ${isLeader ? `<span class="leader-badge"><i class="ph-fill ph-crown text-[11px]"></i> ${t('leader')}</span>` : ''}
-            </div>
-            ${info.nim ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted">${escapeHtml(info.nim)}</div>` : ''}
+            <div class="text-[13.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(info.nama)}${isMe ? (currentLang === 'en' ? ' (You)' : ' (Kamu)') : ''}</div>
+            ${info.nim ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted mt-0.5">${escapeHtml(info.nim)}</div>` : ''}
           </div>
         </div>
-        ${!isLeader ? `
-          <button type="button" onclick="setExistingGroupLeader('${escapeHtml(myGroup.id)}', '${escapeHtml(info.email)}', '${escapeHtml(info.nama)}')"
-            title="${t('set_leader')}"
-            class="px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-apple-orange/15 text-apple-sub dark:text-apple-darkSub hover:text-[#C96A00] dark:hover:text-[#FFB340] text-[11px] font-semibold flex items-center gap-1 shrink-0 transition">
-            <i class="ph ph-crown text-[13px]"></i>
-            <span class="hidden sm:inline">${t('set_leader')}</span>
-          </button>
-        ` : ''}
+        ${isLeader
+          ? `<span class="leader-badge shrink-0"><i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')}</span>`
+          : `<button type="button" onclick="setExistingGroupLeader('${escapeHtml(myGroup.id)}', '${escapeHtml(info.email)}', '${escapeHtml(info.nama)}')"
+               title="${t('set_leader')}"
+               class="px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-apple-orange/15 text-apple-sub dark:text-apple-darkSub hover:text-[#C96A00] dark:hover:text-[#FFB340] text-[11px] font-semibold flex items-center gap-1 shrink-0 transition">
+               <i class="ph ph-crown text-[13px]"></i>
+               <span>${t('set_leader')}</span>
+             </button>`
+        }
       </div>
     `;
   }).join('');
@@ -1278,15 +1272,19 @@ async function insertMemberRowSafe(kelompokId, member) {
   const candidates = [
     { kelompok_id: kelompokId, email: member.email, nama: member.nama, nim: member.nim || null },
     { kelompok_id: kelompokId, email: member.email, nama: member.nama },
+    { kelompok_id: kelompokId, email: member.email, nama_mahasiswa: member.nama },
     { kelompok_id: kelompokId, email: member.email }
   ];
+  let lastErr = null;
   for (const row of candidates) {
     const { error } = await sb.from('tugas_kelompok_anggota').insert([row]);
     if (!error) return;
+    lastErr = error;
     if (!/column|schema cache/i.test(error.message || '')) {
       throw new Error(error.message);
     }
   }
+  if (lastErr) throw new Error(lastErr.message);
 }
 
 async function handleCreateGroupSubmit(e) {
@@ -1314,12 +1312,25 @@ async function handleCreateGroupSubmit(e) {
     };
 
     let created = null;
-    let res = await sb.from('tugas_kelompok').insert([{ ...basePayload, created_by: getMyEmailLower() }]).select().single();
-    if (res.error && /column|schema cache/i.test(res.error.message || '')) {
-      res = await sb.from('tugas_kelompok').insert([basePayload]).select().single();
+    const createCandidates = [
+      { ...basePayload, created_by: getMyEmailLower() },
+      ...(currentUser?.id ? [{ ...basePayload, created_by: currentUser.id }] : []),
+      basePayload
+    ];
+    let lastCreateErr = null;
+    for (const payload of createCandidates) {
+      const res = await sb.from('tugas_kelompok').insert([payload]).select().single();
+      if (!res.error && res.data) {
+        created = res.data;
+        lastCreateErr = null;
+        break;
+      }
+      lastCreateErr = res.error;
+      if (!/column|schema cache|invalid input syntax|uuid/i.test(res.error?.message || '')) {
+        throw new Error(res.error?.message || 'Gagal membuat kelompok');
+      }
     }
-    if (res.error) throw new Error(res.error.message);
-    created = res.data;
+    if (!created) throw new Error(lastCreateErr?.message || 'Gagal membuat kelompok');
 
     // Tambahkan semua anggota draf ke tabel tugas_kelompok_anggota
     for (const member of draftGroupMembers) {
