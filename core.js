@@ -527,8 +527,12 @@ function makeChatTitle(question) {
 }
 
 function getFirstName() {
-  if (currentMahasiswa && currentMahasiswa.nama) {
-    return currentMahasiswa.nama.trim().split(/\s+/)[0];
+  if (currentMahasiswa) {
+    const nick = String(currentMahasiswa.nama_panggilan || '').trim();
+    if (nick) return nick;
+    if (currentMahasiswa.nama) {
+      return currentMahasiswa.nama.trim().split(/\s+/)[0];
+    }
   }
   return currentLang === 'en' ? 'Friend' : 'Teman';
 }
@@ -966,25 +970,28 @@ async function loadAllData() {
   ) || null;
   hasAdminAccess = Boolean(currentMahasiswa && currentMahasiswa.is_admin);
 
-  const userPill = document.getElementById('user-pill');
-  const drawerName = document.getElementById('drawer-user-name');
-  const drawerNim = document.getElementById('drawer-user-nim');
-  const drawerInit = document.getElementById('drawer-user-initials');
-
-  if (currentMahasiswa) {
-    const firstName = currentMahasiswa.nama.split(' ')[0];
-    if (userPill) {
-      userPill.textContent = `${firstName} · ${currentMahasiswa.nim.slice(-2)}`;
-      userPill.classList.remove('hidden');
-    }
-    if (drawerName) drawerName.textContent = currentMahasiswa.nama;
-    if (drawerNim) drawerNim.textContent = currentMahasiswa.nim || '';
-    if (drawerInit) drawerInit.textContent = currentMahasiswa.nama.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+  if (typeof refreshCurrentUserProfileUi === 'function') {
+    refreshCurrentUserProfileUi();
   } else {
-    if (userPill) userPill.classList.add('hidden');
-    if (drawerName) drawerName.textContent = currentUser?.email || 'Mahasiswa';
-    if (drawerNim) drawerNim.textContent = 'Angkatan 2025';
-    if (drawerInit) drawerInit.textContent = 'D';
+    const userPill = document.getElementById('user-pill');
+    const drawerName = document.getElementById('drawer-user-name');
+    const drawerNim = document.getElementById('drawer-user-nim');
+    const drawerInit = document.getElementById('drawer-user-initials');
+    if (currentMahasiswa) {
+      const firstName = getFirstName();
+      if (userPill) {
+        userPill.textContent = `${firstName} · ${String(currentMahasiswa.nim || '').slice(-2)}`;
+        userPill.classList.remove('hidden');
+      }
+      if (drawerName) drawerName.textContent = currentMahasiswa.nama_panggilan || currentMahasiswa.nama;
+      if (drawerNim) drawerNim.textContent = currentMahasiswa.nim || '';
+      if (drawerInit) drawerInit.textContent = (currentMahasiswa.nama_panggilan || currentMahasiswa.nama || 'D').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    } else {
+      if (userPill) userPill.classList.add('hidden');
+      if (drawerName) drawerName.textContent = currentUser?.email || 'Mahasiswa';
+      if (drawerNim) drawerNim.textContent = 'Angkatan 2025';
+      if (drawerInit) drawerInit.textContent = 'D';
+    }
   }
 
   applyAdminModeUI();
@@ -1460,7 +1467,10 @@ function renderMahasiswa() {
   if (!list) return;
 
   const items = dataMahasiswa.filter(m =>
-    (m.nama || '').toLowerCase().includes(q) || (m.nim || '').toLowerCase().includes(q)
+    (m.nama || '').toLowerCase().includes(q) ||
+    (m.nama_panggilan || '').toLowerCase().includes(q) ||
+    (m.nim || '').toLowerCase().includes(q) ||
+    (m.bio || '').toLowerCase().includes(q)
   );
 
   if (countEl) countEl.textContent = `${dataMahasiswa.length} ${t('students_count')}`;
@@ -1472,20 +1482,27 @@ function renderMahasiswa() {
 
   list.innerHTML = items.map(m => {
     const wa = formatWaLink(m.no_wa);
-    const initials = (m.nama || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    const displayName = String(m.nama_panggilan || '').trim() || m.nama || 'Mahasiswa';
+    const hasNick = Boolean(String(m.nama_panggilan || '').trim() && String(m.nama_panggilan).trim() !== String(m.nama || '').trim());
+    const bioPreview = String(m.bio || '').trim();
+    const initials = displayName.split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase();
     return `
-      <div class="apple-card rounded-[18px] p-3.5 flex items-center gap-3 min-w-0">
+      <div onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal(${Number(m.id)})"
+        class="apple-card rounded-[18px] p-3.5 flex items-center gap-3 min-w-0 cursor-pointer hover:border-apple-blue/35 active:scale-[0.99] transition">
         ${m.foto_url
-          ? `<img src="${escapeHtml(m.foto_url)}" alt="${escapeHtml(m.nama)}" class="w-11 h-11 rounded-full object-cover shrink-0 border border-black/[0.06] dark:border-white/[0.10]" />`
+          ? `<img src="${escapeHtml(m.foto_url)}" alt="${escapeHtml(displayName)}" class="w-11 h-11 rounded-full object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.12]" />`
           : `<div class="w-11 h-11 rounded-full bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk font-semibold text-[13px] flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`
         }
         <div class="min-w-0 flex-1">
-          <div class="font-semibold text-apple-ink dark:text-apple-darkInk text-[14px] truncate">${escapeHtml(m.nama)}</div>
-          <div class="text-[12px] text-apple-sub dark:text-apple-darkSub truncate">${escapeHtml(m.nim || '-')}</div>
-          ${m.tanggal_lahir ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted mt-0.5 flex items-center gap-1"><i class="ph ph-cake"></i> ${escapeHtml(formatBirthdayReadable(m.tanggal_lahir))}</div>` : ''}
+          <div class="font-semibold text-apple-ink dark:text-apple-darkInk text-[14px] truncate">${escapeHtml(displayName)}</div>
+          <div class="text-[11.5px] text-apple-sub dark:text-apple-darkSub truncate">${hasNick ? `${escapeHtml(m.nama)} · ` : ''}${escapeHtml(m.nim || '-')}</div>
+          ${bioPreview
+            ? `<div class="text-[11.5px] text-apple-muted dark:text-apple-darkMuted mt-0.5 truncate">${escapeHtml(bioPreview)}</div>`
+            : (m.tanggal_lahir ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted mt-0.5 flex items-center gap-1"><i class="ph ph-cake"></i> ${escapeHtml(formatBirthdayReadable(m.tanggal_lahir))}</div>` : '')
+          }
         </div>
         ${wa ? `
-          <a href="${wa}" target="_blank" rel="noopener" title="Chat WA"
+          <a href="${wa}" target="_blank" rel="noopener" title="Chat WA" onclick="event.stopPropagation()"
             class="w-9 h-9 rounded-full bg-apple-green/[0.12] dark:bg-apple-green/20 hover:bg-apple-green/20 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center transition shrink-0">
             <i class="ph-fill ph-whatsapp-logo text-[18px]"></i>
           </a>
@@ -1767,7 +1784,11 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!document.getElementById('confirm-overlay')?.classList.contains('hidden')) closeConfirmDialog(false);
+  if (!document.getElementById('avatar-lightbox-overlay')?.classList.contains('hidden') && typeof closeAvatarLightbox === 'function') closeAvatarLightbox();
+  else if (!document.getElementById('confirm-overlay')?.classList.contains('hidden')) closeConfirmDialog(false);
+  else if (!document.getElementById('edit-profile-overlay')?.classList.contains('hidden') && typeof closeEditMyProfileModal === 'function') closeEditMyProfileModal();
+  else if (!document.getElementById('edit-group-overlay')?.classList.contains('hidden') && typeof closeEditGroupModal === 'function') closeEditGroupModal();
+  else if (!document.getElementById('user-profile-overlay')?.classList.contains('hidden') && typeof closeUserProfileModal === 'function') closeUserProfileModal();
   else if (!document.getElementById('submitter-overlay')?.classList.contains('hidden') && typeof closeSubmitterModal === 'function') closeSubmitterModal();
   else if (!document.getElementById('rename-overlay')?.classList.contains('hidden') && typeof closeRenameModal === 'function') closeRenameModal();
   else if (!document.getElementById('share-overlay')?.classList.contains('hidden') && typeof closeShareModal === 'function') closeShareModal();
