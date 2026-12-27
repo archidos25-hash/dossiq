@@ -2,6 +2,7 @@
    DOSSIQ V2 — AI.JS
    Asisten AI Dossiq (Gemini & Claude Style),
    Penguncian Layar Keyboard HP (visualViewport),
+   Edit Pesan & Regenerate, Hapus Pesan (Satuan & Pilih Banyak),
    Lampiran Multi-Format, Riwayat Chat, Rename, & Share.
    ===================================================== */
 
@@ -17,6 +18,11 @@ let activePopoverConvId = null;
 let activeShareConvId = null;
 let activeRenameConvId = null;
 
+// State Edit & Pilih Banyak Pesan
+let aiEditingIdx = null;
+let aiSelectMode = false;
+let aiSelectedIndices = new Set();
+
 // State Viewport Keyboard HP
 let aiBaseViewportHeight = window.innerHeight;
 let aiViewportInitialized = false;
@@ -26,7 +32,7 @@ const AI_MAX_PDF_BYTES = 4.5 * 1024 * 1024;
 const AI_MAX_TEXT_CHARS = 24000;
 
 // =====================================================
-// 2. PENGUNCIAN VIEWPORT KEYBOARD HP (FIX #2)
+// 2. PENGUNCIAN VIEWPORT KEYBOARD HP
 // =====================================================
 function isMobileScreen() {
   return window.innerWidth < 768;
@@ -56,18 +62,18 @@ function syncAiViewport() {
 
   const heightDrop = aiBaseViewportHeight - currentH;
   const aiInput = document.getElementById('ai-input');
-  const inputFocused = document.activeElement === aiInput;
+  const aiEditInput = document.getElementById('ai-edit-textarea');
+  const inputFocused = document.activeElement === aiInput || document.activeElement === aiEditInput;
   const kbOpen = heightDrop > 105 || (inputFocused && heightDrop > 55);
 
   root.style.setProperty('--app-vh', `${Math.round(currentH)}px`);
   body.classList.toggle('kb-open', kbOpen);
 
-  // Cegah iOS Safari menggeser dokumen ke ruang kosong saat keyboard muncul
   if (window.scrollY !== 0 || (vv && vv.offsetTop > 0)) {
     window.scrollTo(0, 0);
   }
 
-  if (kbOpen) {
+  if (kbOpen && aiEditingIdx === null) {
     requestAnimationFrame(() => scrollAiMessagesToBottom(false));
   }
 }
@@ -144,6 +150,9 @@ function resetAiStateOnLogout() {
   activePopoverConvId = null;
   activeShareConvId = null;
   activeRenameConvId = null;
+  aiEditingIdx = null;
+  aiSelectMode = false;
+  aiSelectedIndices.clear();
   closeChatActionPopover();
   closeShareModal();
   closeRenameModal();
@@ -164,7 +173,13 @@ async function loadAiConversations(showFeedback = false) {
     .order('updated_at', { ascending: false });
 
   if (error) {
-    if (showFeedback) showToast(currentLang === 'en' ? 'Failed to sync chats' : 'Gagal menyinkronkan riwayat', true);
+    console.error('[Dossiq AI] loadAiConversations error:', error);
+    if (showFeedback) {
+      showToast(
+        (currentLang === 'en' ? 'Failed to sync chats: ' : 'Gagal menyinkronkan riwayat: ') + error.message,
+        true
+      );
+    }
     return;
   }
 
@@ -177,18 +192,95 @@ async function loadAiConversations(showFeedback = false) {
   }
 }
 
+function ensureAiSelectControlsDom() {
+  const activeBar = document.getElementById('ai-active-bar');
+  if (!activeBar) return;
+
+  // Pastikan tombol "Pilih" ada di bar atas obrolan
+  const btnWrap = activeBar.querySelector('div.flex.items-center');
+  if (btnWrap && !document.getElementById('ai-select-toggle-btn')) {
+    const selBtn = document.createElement('button');
+    selBtn.id = 'ai-select-toggle-btn';
+    selBtn.type = 'button';
+    selBtn.setAttribute('onclick', 'toggleAiSelectMode()');
+    selBtn.className = 'px-2.5 py-1 rounded-full text-[12px] font-medium text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-1 transition';
+    selBtn.innerHTML = `<i class="ph ph-check-square text-[14px]"></i> <span id="ai-select-toggle-label"></span>`;
+    btnWrap.insertBefore(selBtn, btnWrap.firstChild);
+  }
+
+  // Pastikan bar aksi hapus massal ada tepat di bawah #ai-active-bar
+  const secAi = document.getElementById('sec-ai');
+  if (secAi && !document.getElementById('ai-select-bar')) {
+    const bar = document.createElement('div');
+    bar.id = 'ai-select-bar';
+    bar.className = 'hidden items-center justify-between gap-2 px-3 py-2 mb-1.5 rounded-[14px] bg-apple-blue/10 dark:bg-apple-darkBlue/15 border border-apple-blue/20 shrink-0';
+    activeBar.insertAdjacentElement('afterend', bar);
+  }
+}
+
 function updateAiActiveBar() {
+  ensureAiSelectControlsDom();
   const bar = document.getElementById('ai-active-bar');
   const titleEl = document.getElementById('ai-active-title');
-  if (!bar || !titleEl) return;
+  const selectBar = document.getElementById('ai-select-bar');
+  const selectLbl = document.getElementById('ai-select-toggle-label');
+  const selectBtn = document.getElementById('ai-select-toggle-btn');
 
-  const hasChat = Boolean(activeAiConversationId && aiMessages.length > 0);
-  bar.classList.toggle('hidden', !hasChat);
-  bar.classList.toggle('flex', hasChat);
+  const hasChat = aiMessages.length > 0;
 
-  if (hasChat) {
-    const conv = aiConversations.find(c => String(c.id) === String(activeAiConversationId));
-    titleEl.textContent = conv?.title || t('new_chat');
+  if (bar && titleEl) {
+    const showNormalBar = hasChat && !aiSelectMode;
+    bar.classList.toggle('hidden', !showNormalBar);
+    bar.classList.toggle('flex', showNormalBar);
+
+    if (hasChat) {
+      const conv = aiConversations.find(c => String(c.id) === String(activeAiConversationId));
+      titleEl.textContent = conv?.title || makeChatTitle(aiMessages[0]?.content || '');
+    }
+  }
+
+  if (selectLbl) {
+    selectLbl.textContent = currentLang === 'en' ? 'Select' : 'Pilih';
+  }
+  if (selectBtn) {
+    selectBtn.disabled = isAiSending;
+  }
+
+  if (selectBar) {
+    const showSelectBar = hasChat && aiSelectMode;
+    selectBar.classList.toggle('hidden', !showSelectBar);
+    selectBar.classList.toggle('flex', showSelectBar);
+
+    if (showSelectBar) {
+      const count = aiSelectedIndices.size;
+      const allSelected = count > 0 && count === aiMessages.length;
+      const countText = currentLang === 'en' ? `${count} selected` : `${count} dipilih`;
+      const allLabel = allSelected
+        ? (currentLang === 'en' ? 'Clear' : 'Batal pilih')
+        : (currentLang === 'en' ? 'Select all' : 'Pilih semua');
+      const delLabel = currentLang === 'en' ? `Delete (${count})` : `Hapus (${count})`;
+
+      selectBar.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[12.5px] font-semibold text-apple-blue dark:text-apple-darkBlue truncate">${escapeHtml(countText)}</span>
+          <button type="button" onclick="toggleSelectAllAiMessages()"
+            class="px-2.5 py-1 rounded-full bg-white/80 dark:bg-white/10 text-[11.5px] font-semibold text-apple-ink dark:text-apple-darkInk hover:bg-white dark:hover:bg-white/20 transition shrink-0">
+            ${escapeHtml(allLabel)}
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleAiSelectMode(false)"
+            class="px-2.5 py-1 rounded-full text-[12px] font-medium text-apple-sub dark:text-apple-darkSub hover:bg-black/[0.06] dark:hover:bg-white/[0.10] transition">
+            ${t('cancel')}
+          </button>
+          <button type="button" onclick="deleteSelectedAiMessages()" ${count === 0 ? 'disabled' : ''}
+            class="px-3 py-1 rounded-full bg-apple-red hover:bg-[#E02D24] disabled:opacity-40 text-white text-[12px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ph-trash text-[13px]"></i>
+            <span>${escapeHtml(delLabel)}</span>
+          </button>
+        </div>
+      `;
+    }
   }
 }
 
@@ -229,6 +321,9 @@ function renderAiHistoryList() {
 async function openAiConversation(convId) {
   closeChatActionPopover();
   closeSideDrawer();
+  aiEditingIdx = null;
+  aiSelectMode = false;
+  aiSelectedIndices.clear();
   activeAiConversationId = convId;
   navigate('ai');
 
@@ -249,7 +344,7 @@ async function openAiConversation(convId) {
     .order('created_at', { ascending: true });
 
   if (error) {
-    showToast(currentLang === 'en' ? 'Failed to open chat' : 'Gagal membuka percakapan', true);
+    showToast((currentLang === 'en' ? 'Failed to open chat: ' : 'Gagal membuka percakapan: ') + error.message, true);
     aiMessages = [];
   } else {
     aiMessages = (data || []).map(row => ({
@@ -270,6 +365,9 @@ async function openAiConversation(convId) {
 function startNewAiChat(fromDrawer = false) {
   if (fromDrawer) closeSideDrawer();
   closeChatActionPopover();
+  aiEditingIdx = null;
+  aiSelectMode = false;
+  aiSelectedIndices.clear();
   activeAiConversationId = null;
   aiMessages = [];
   aiPendingAttachments = [];
@@ -467,6 +565,9 @@ async function deleteAiConversation(convId) {
   if (String(activeAiConversationId) === String(convId)) {
     activeAiConversationId = null;
     aiMessages = [];
+    aiEditingIdx = null;
+    aiSelectMode = false;
+    aiSelectedIndices.clear();
   }
   renderAiHistoryList();
   renderAiMessages();
@@ -594,7 +695,6 @@ async function processSingleAiFile(file) {
   const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
   const mime = (file.type || '').toLowerCase();
 
-  // 1. Gambar (kompres ringan agar cepat dikirim)
   if (mime.startsWith('image/')) {
     const { dataUrl, base64, outMime } = await compressImageForAi(file);
     return {
@@ -608,7 +708,6 @@ async function processSingleAiFile(file) {
     };
   }
 
-  // 2. PDF (base64 inline untuk Gemini)
   if (mime === 'application/pdf' || ext === 'pdf') {
     if (file.size > AI_MAX_PDF_BYTES) {
       throw new Error(currentLang === 'en' ? 'PDF must be under 4.5 MB' : 'Ukuran PDF maksimal 4,5 MB');
@@ -624,7 +723,6 @@ async function processSingleAiFile(file) {
     };
   }
 
-  // 3. DOCX (ekstrak teks dengan Mammoth)
   if (ext === 'docx') {
     if (typeof window.mammoth === 'undefined') {
       throw new Error('Pembaca DOCX belum siap. Muat ulang halaman.');
@@ -643,7 +741,6 @@ async function processSingleAiFile(file) {
     };
   }
 
-  // 4. XLSX / XLS (ekstrak teks CSV per sheet dengan SheetJS)
   if (ext === 'xlsx' || ext === 'xls') {
     if (typeof window.XLSX === 'undefined') {
       throw new Error('Pembaca Excel belum siap. Muat ulang halaman.');
@@ -666,7 +763,6 @@ async function processSingleAiFile(file) {
     };
   }
 
-  // 5. File teks biasa (txt, csv, md, json, dll.)
   if (mime.startsWith('text/') || ['txt', 'csv', 'md', 'json', 'sql', 'js', 'html', 'css'].includes(ext)) {
     const raw = await file.text();
     const text = raw.trim().slice(0, AI_MAX_TEXT_CHARS);
@@ -772,7 +868,7 @@ function renderAiAttachmentPreview() {
 }
 
 // =====================================================
-// 8. RENDER PESAN AI (CLEAN GEMINI & CLAUDE STYLE)
+// 8. RENDER PESAN AI, EDIT INLINE, & MODE PILIH BANYAK
 // =====================================================
 function renderAiMessages() {
   const box = document.getElementById('ai-messages');
@@ -818,11 +914,69 @@ function renderAiMessages() {
   }
 
   box.innerHTML = html;
-  requestAnimationFrame(() => scrollAiMessagesToBottom(false));
+
+  if (aiEditingIdx !== null) {
+    const editEl = document.getElementById('ai-edit-textarea');
+    if (editEl) {
+      autoResizeTextarea(editEl);
+      editEl.focus();
+      const end = editEl.value.length;
+      try { editEl.setSelectionRange(end, end); } catch (_) {}
+    }
+  } else if (!aiSelectMode) {
+    requestAnimationFrame(() => scrollAiMessagesToBottom(false));
+  }
 }
 
 function buildAiMessageHtml(msg, idx, readOnly = false) {
+  const selectable = !readOnly && aiSelectMode;
+  const isSelected = selectable && aiSelectedIndices.has(idx);
+
+  const selectWrapCls = selectable
+    ? `rounded-[18px] p-2 -mx-2 cursor-pointer transition border ${
+        isSelected
+          ? 'bg-apple-blue/10 dark:bg-apple-darkBlue/15 border-apple-blue/35'
+          : 'border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+      }`
+    : '';
+
+  const checkDot = selectable
+    ? `<div class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-1.5 transition ${
+        isSelected
+          ? 'bg-apple-blue dark:bg-apple-darkBlue text-white'
+          : 'border-2 border-black/25 dark:border-white/30 bg-transparent'
+      }">
+        ${isSelected ? '<i class="ph-bold ph-check text-[11px]"></i>' : ''}
+      </div>`
+    : '';
+
+  // Pesan Pengguna
   if (msg.role === 'user') {
+    if (!readOnly && aiEditingIdx === idx) {
+      const saveSendLbl = currentLang === 'en' ? 'Save & Send' : 'Simpan & Kirim';
+      return `
+        <div class="flex flex-col items-end w-full">
+          <div class="w-full sm:max-w-[85%] rounded-[20px] p-3 bg-white dark:bg-apple-darkCard border border-apple-blue/50 shadow-md space-y-2.5">
+            <textarea id="ai-edit-textarea" rows="2"
+              oninput="autoResizeTextarea(this)"
+              onkeydown="handleAiEditKeydown(event, ${idx})"
+              class="w-full bg-transparent border-0 outline-none focus:ring-0 text-[15px] text-apple-ink dark:text-apple-darkInk resize-none max-h-44 leading-relaxed">${escapeHtml(msg.content || '')}</textarea>
+            <div class="flex items-center justify-end gap-2 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
+              <button type="button" onclick="cancelEditAiMessage()"
+                class="px-3 py-1.5 rounded-full bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk text-[12.5px] font-medium hover:opacity-85 transition">
+                ${t('cancel')}
+              </button>
+              <button type="button" onclick="saveEditedAiMessage(${idx})"
+                class="px-3.5 py-1.5 rounded-full bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white text-[12.5px] font-semibold flex items-center gap-1.5 transition">
+                <i class="ph-bold ph-paper-plane-right text-[13px]"></i>
+                <span>${escapeHtml(saveSendLbl)}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     const attList = Array.isArray(msg.attachments) ? msg.attachments : [];
     const attHtml = attList.length > 0
       ? `<div class="flex flex-wrap justify-end gap-1.5 mb-2">
@@ -835,10 +989,32 @@ function buildAiMessageHtml(msg, idx, readOnly = false) {
         </div>`
       : '';
 
+    const editLbl = currentLang === 'en' ? 'Edit' : 'Edit';
+    const userActions = (!readOnly && !selectable && !isAiSending)
+      ? `<div class="flex items-center justify-end gap-1 mt-1.5">
+          <button type="button" onclick="startEditAiMessage(${idx})" title="${editLbl}"
+            class="px-2 py-1 rounded-lg text-[11.5px] text-apple-muted dark:text-apple-darkMuted hover:text-apple-blue dark:hover:text-apple-darkBlue hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-1 transition">
+            <i class="ph ph-pencil-simple text-[13.5px]"></i> <span>${editLbl}</span>
+          </button>
+          <button type="button" onclick="copyAiMessage(${idx})" title="${t('copy')}"
+            class="px-2 py-1 rounded-lg text-[11.5px] text-apple-muted dark:text-apple-darkMuted hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-1 transition">
+            <i class="ph ph-copy text-[13.5px]"></i>
+          </button>
+          <button type="button" onclick="deleteSingleAiMessage(${idx})" title="${t('delete')}"
+            class="px-2 py-1 rounded-lg text-[11.5px] text-apple-muted dark:text-apple-darkMuted hover:text-apple-red hover:bg-apple-red/10 flex items-center gap-1 transition">
+            <i class="ph ph-trash text-[13.5px]"></i>
+          </button>
+        </div>`
+      : '';
+
     return `
-      <div class="flex flex-col items-end">
-        ${attHtml}
-        <div class="max-w-[85%] sm:max-w-[78%] rounded-[20px] rounded-br-[6px] px-4 py-2.5 bg-[#E9EEF6] dark:bg-[#2A2C32] text-apple-ink dark:text-apple-darkInk text-[15px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">${escapeHtml(msg.content || '')}</div>
+      <div ${selectable ? `onclick="toggleAiMessageSelection(${idx})"` : ''} class="flex items-start gap-2.5 ${selectWrapCls}">
+        ${checkDot}
+        <div class="flex-1 flex flex-col items-end min-w-0">
+          ${attHtml}
+          <div class="max-w-[85%] sm:max-w-[78%] rounded-[20px] rounded-br-[6px] px-4 py-2.5 bg-[#E9EEF6] dark:bg-[#2A2C32] text-apple-ink dark:text-apple-darkInk text-[15px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">${escapeHtml(msg.content || '')}</div>
+          ${userActions}
+        </div>
       </div>
     `;
   }
@@ -850,7 +1026,7 @@ function buildAiMessageHtml(msg, idx, readOnly = false) {
         ${sources.map(src => {
           const label = src.judul || src.title || 'Materi';
           const matId = src.materi_id || src.id;
-          if (!readOnly && matId && typeof openReaderByMateriId === 'function') {
+          if (!readOnly && !selectable && matId && typeof openReaderByMateriId === 'function') {
             return `<button type="button" onclick="openReaderByMateriId(${Number(matId)})"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-apple-blue/10 dark:bg-apple-darkBlue/20 hover:bg-apple-blue/20 text-apple-blue dark:text-apple-darkBlue text-[11.5px] font-medium transition max-w-[240px]">
               <i class="ph ph-book-open text-[13px] shrink-0"></i>
@@ -865,17 +1041,22 @@ function buildAiMessageHtml(msg, idx, readOnly = false) {
       </div>`
     : '';
 
-  const actionsHtml = !readOnly
+  const aiActions = (!readOnly && !selectable && !isAiSending)
     ? `<div class="flex items-center gap-1 mt-2">
         <button type="button" onclick="copyAiMessage(${idx})" title="${t('copy')}"
           class="px-2 py-1 rounded-lg text-[11.5px] text-apple-muted dark:text-apple-darkMuted hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-1 transition">
           <i class="ph ph-copy text-[14px]"></i> <span>${t('copy')}</span>
         </button>
+        <button type="button" onclick="deleteSingleAiMessage(${idx})" title="${t('delete')}"
+          class="px-2 py-1 rounded-lg text-[11.5px] text-apple-muted dark:text-apple-darkMuted hover:text-apple-red hover:bg-apple-red/10 flex items-center gap-1 transition">
+          <i class="ph ph-trash text-[14px]"></i> <span>${t('delete')}</span>
+        </button>
       </div>`
     : '';
 
   return `
-    <div class="flex items-start gap-3 min-w-0">
+    <div ${selectable ? `onclick="toggleAiMessageSelection(${idx})"` : ''} class="flex items-start gap-2.5 min-w-0 ${selectWrapCls}">
+      ${checkDot}
       <div class="no-save-wrap w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5">
         <img src="icon-ai.png" alt="Dossiq" draggable="false"
           onerror="this.onerror=null; this.src='icon.png';"
@@ -885,7 +1066,7 @@ function buildAiMessageHtml(msg, idx, readOnly = false) {
       <div class="flex-1 min-w-0">
         <div class="ai-markdown text-[15px] text-apple-ink dark:text-apple-darkInk">${renderSafeMarkdown(msg.content || '')}</div>
         ${sourcesHtml}
-        ${actionsHtml}
+        ${aiActions}
       </div>
     </div>
   `;
@@ -896,10 +1077,264 @@ async function copyAiMessage(idx) {
   if (!msg || !msg.content) return;
   try {
     await navigator.clipboard.writeText(msg.content);
-    showToast(currentLang === 'en' ? 'Copied!' : 'Jawaban disalin!');
+    showToast(currentLang === 'en' ? 'Copied!' : 'Pesan disalin!');
   } catch (_) {
     showToast(currentLang === 'en' ? 'Copy failed' : 'Gagal menyalin', true);
   }
+}
+
+// =====================================================
+// 8B. EDIT PESAN PENGGUNA & REGENERATE JAWABAN AI
+// =====================================================
+function startEditAiMessage(idx) {
+  if (isAiSending) return;
+  const msg = aiMessages[idx];
+  if (!msg || msg.role !== 'user') return;
+  aiSelectMode = false;
+  aiSelectedIndices.clear();
+  aiEditingIdx = idx;
+  renderAiMessages();
+}
+
+function cancelEditAiMessage() {
+  aiEditingIdx = null;
+  renderAiMessages();
+}
+
+function handleAiEditKeydown(e, idx) {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    cancelEditAiMessage();
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey && !isMobileScreen()) {
+    e.preventDefault();
+    saveEditedAiMessage(idx);
+  }
+}
+
+async function saveEditedAiMessage(idx) {
+  if (isAiSending) return;
+  const editEl = document.getElementById('ai-edit-textarea');
+  const newText = (editEl?.value || '').trim();
+  const targetMsg = aiMessages[idx];
+
+  if (!targetMsg || targetMsg.role !== 'user') {
+    aiEditingIdx = null;
+    renderAiMessages();
+    return;
+  }
+  if (!newText) {
+    showToast(currentLang === 'en' ? 'Message cannot be empty' : 'Pesan tidak boleh kosong', true);
+    return;
+  }
+
+  const removedAfter = aiMessages.slice(idx + 1);
+  const removedIds = removedAfter.map(m => m.id).filter(Boolean);
+
+  targetMsg.content = newText;
+  aiMessages = aiMessages.slice(0, idx + 1);
+  aiEditingIdx = null;
+
+  const sendBtn = document.getElementById('ai-send-btn');
+  const attachBtn = document.getElementById('ai-attach-btn');
+  isAiSending = true;
+  if (sendBtn) sendBtn.disabled = true;
+  if (attachBtn) attachBtn.disabled = true;
+  renderAiMessages();
+  scrollAiMessagesToBottom(true);
+
+  try {
+    // Sinkronkan perubahan ke database
+    if (activeAiConversationId) {
+      if (targetMsg.id) {
+        const { error: updErr } = await sb
+          .from('ai_messages')
+          .update({ content: newText })
+          .eq('id', targetMsg.id);
+        if (updErr) {
+          showToast((currentLang === 'en' ? 'Failed to update message: ' : 'Gagal memperbarui pesan: ') + updErr.message, true);
+        }
+      } else {
+        const savedUser = await persistAiMessageRow(activeAiConversationId, 'user', newText, [], targetMsg.attachments || []);
+        if (savedUser?.id) {
+          targetMsg.id = savedUser.id;
+          targetMsg.created_at = savedUser.created_at || targetMsg.created_at;
+        }
+      }
+
+      if (removedIds.length > 0) {
+        const { error: delErr } = await sb.from('ai_messages').delete().in('id', removedIds);
+        if (delErr) {
+          console.error('[Dossiq AI] delete trailing messages error:', delErr);
+        }
+      }
+
+      // Jika pesan pertama diedit, ikut perbarui judul obrolan di riwayat
+      if (idx === 0) {
+        const nextTitle = makeChatTitle(newText);
+        const { error: titleErr } = await sb
+          .from('ai_conversations')
+          .update({ title: nextTitle, updated_at: new Date().toISOString() })
+          .eq('id', activeAiConversationId);
+        if (!titleErr) {
+          const conv = aiConversations.find(c => String(c.id) === String(activeAiConversationId));
+          if (conv) conv.title = nextTitle;
+          renderAiHistoryList();
+        }
+      }
+    }
+
+    // Minta jawaban ulang dari AI berdasarkan pertanyaan yang sudah direvisi
+    const historyForApi = aiMessages
+      .slice(0, idx)
+      .slice(-10)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    const data = await callDossiqAiEndpoint({
+      question: newText,
+      messages: historyForApi,
+      attachments: [],
+      lang: currentLang,
+      user: currentMahasiswa
+        ? { nama: currentMahasiswa.nama, nim: currentMahasiswa.nim }
+        : { nama: getFirstName() }
+    });
+
+    const answerText = String(data?.answer || data?.reply || data?.text || '').trim()
+      || (currentLang === 'en' ? 'Sorry, I did not receive a response.' : 'Maaf, tidak ada jawaban dari AI.');
+    const sources = Array.isArray(data?.sources) ? data.sources : [];
+
+    const aiMsgObj = {
+      id: null,
+      role: 'assistant',
+      content: answerText,
+      sources,
+      created_at: new Date().toISOString()
+    };
+    aiMessages.push(aiMsgObj);
+
+    if (activeAiConversationId) {
+      const savedAi = await persistAiMessageRow(activeAiConversationId, 'assistant', answerText, sources, []);
+      if (savedAi?.id) {
+        aiMsgObj.id = savedAi.id;
+        aiMsgObj.created_at = savedAi.created_at || aiMsgObj.created_at;
+      }
+      await touchAiConversationTimestamp(activeAiConversationId);
+    }
+  } catch (err) {
+    const errMsg = err?.message || 'Gagal menghubungi Dossiq AI.';
+    aiMessages.push({
+      id: null,
+      role: 'assistant',
+      content: `**Error:** ${errMsg}`,
+      sources: [],
+      created_at: new Date().toISOString()
+    });
+    showToast(errMsg, true);
+  } finally {
+    isAiSending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    if (attachBtn) attachBtn.disabled = false;
+    renderAiMessages();
+    scrollAiMessagesToBottom(true);
+  }
+}
+
+// =====================================================
+// 8C. HAPUS PESAN SATUAN & PILIH BANYAK SEKALIGUS
+// =====================================================
+function toggleAiSelectMode(forceVal = null) {
+  if (isAiSending) return;
+  const next = forceVal === null ? !aiSelectMode : Boolean(forceVal);
+  aiSelectMode = next;
+  aiEditingIdx = null;
+  aiSelectedIndices.clear();
+  renderAiMessages();
+}
+
+function toggleAiMessageSelection(idx) {
+  if (!aiSelectMode) return;
+  if (aiSelectedIndices.has(idx)) {
+    aiSelectedIndices.delete(idx);
+  } else {
+    aiSelectedIndices.add(idx);
+  }
+  renderAiMessages();
+}
+
+function toggleSelectAllAiMessages() {
+  if (!aiSelectMode) return;
+  if (aiSelectedIndices.size === aiMessages.length) {
+    aiSelectedIndices.clear();
+  } else {
+    aiSelectedIndices = new Set(aiMessages.map((_, i) => i));
+  }
+  renderAiMessages();
+}
+
+async function cleanupEmptyConversationIfNeeded() {
+  if (aiMessages.length > 0 || !activeAiConversationId) return;
+  const emptyConvId = activeAiConversationId;
+  await sb.from('ai_conversations').delete().eq('id', emptyConvId);
+  aiConversations = aiConversations.filter(c => String(c.id) !== String(emptyConvId));
+  activeAiConversationId = null;
+  renderAiHistoryList();
+}
+
+async function deleteSingleAiMessage(idx) {
+  if (isAiSending) return;
+  const msg = aiMessages[idx];
+  if (!msg) return;
+
+  const confirmText = currentLang === 'en'
+    ? 'Delete this message from the conversation?'
+    : 'Hapus pesan ini dari percakapan?';
+  const ok = await showConfirmDialog(confirmText, t('confirm_delete_title'), 'OK');
+  if (!ok) return;
+
+  if (msg.id) {
+    const { error } = await sb.from('ai_messages').delete().eq('id', msg.id);
+    if (error) {
+      showToast((currentLang === 'en' ? 'Failed to delete message: ' : 'Gagal menghapus pesan: ') + error.message, true);
+      return;
+    }
+  }
+
+  aiMessages.splice(idx, 1);
+  if (aiEditingIdx === idx) aiEditingIdx = null;
+  await cleanupEmptyConversationIfNeeded();
+  renderAiMessages();
+  showToast(currentLang === 'en' ? 'Message deleted' : 'Pesan dihapus');
+}
+
+async function deleteSelectedAiMessages() {
+  if (isAiSending || aiSelectedIndices.size === 0) return;
+  const count = aiSelectedIndices.size;
+  const confirmText = currentLang === 'en'
+    ? `Delete ${count} selected message${count > 1 ? 's' : ''}?`
+    : `Hapus ${count} pesan yang dipilih?`;
+  const ok = await showConfirmDialog(confirmText, t('confirm_delete_title'), 'OK');
+  if (!ok) return;
+
+  const idsToDelete = [...aiSelectedIndices]
+    .map(i => aiMessages[i]?.id)
+    .filter(Boolean);
+
+  if (idsToDelete.length > 0) {
+    const { error } = await sb.from('ai_messages').delete().in('id', idsToDelete);
+    if (error) {
+      showToast((currentLang === 'en' ? 'Failed to delete messages: ' : 'Gagal menghapus pesan: ') + error.message, true);
+      return;
+    }
+  }
+
+  aiMessages = aiMessages.filter((_, i) => !aiSelectedIndices.has(i));
+  aiSelectedIndices.clear();
+  aiSelectMode = false;
+  await cleanupEmptyConversationIfNeeded();
+  renderAiMessages();
+  showToast(currentLang === 'en' ? `${count} message(s) deleted` : `${count} pesan dihapus`);
 }
 
 // =====================================================
@@ -947,16 +1382,42 @@ async function persistAiMessageRow(conversationId, role, content, sources = [], 
     fullRow.attachments = attachments.map(a => ({ name: a.name, kind: a.kind, size: a.size }));
   }
 
-  const { error } = await sb.from('ai_messages').insert([fullRow]);
-  if (error && /column|schema cache/i.test(error.message || '')) {
-    // Fallback jika tabel ai_messages hanya memiliki kolom inti
-    await sb.from('ai_messages').insert([{ conversation_id: conversationId, role, content }]);
+  let res = await sb.from('ai_messages').insert([fullRow]).select().single();
+  if (res.error && /column|schema cache/i.test(res.error.message || '')) {
+    res = await sb.from('ai_messages').insert([{ conversation_id: conversationId, role, content }]).select().single();
+  }
+
+  if (res.error) {
+    console.error('[Dossiq AI] persistAiMessageRow error:', res.error);
+    showToast(
+      (currentLang === 'en' ? 'Failed to save message: ' : 'Gagal menyimpan pesan ke riwayat: ') + res.error.message,
+      true
+    );
+    return null;
+  }
+  return res.data || null;
+}
+
+async function touchAiConversationTimestamp(conversationId) {
+  const nowIso = new Date().toISOString();
+  await sb.from('ai_conversations').update({ updated_at: nowIso }).eq('id', conversationId);
+  const conv = aiConversations.find(c => String(c.id) === String(conversationId));
+  if (conv) {
+    conv.updated_at = nowIso;
+    aiConversations.sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+    renderAiHistoryList();
   }
 }
 
 async function handleAiSubmit(e) {
   e.preventDefault();
   if (isAiSending) return;
+
+  if (aiSelectMode) {
+    aiSelectMode = false;
+    aiSelectedIndices.clear();
+  }
+  aiEditingIdx = null;
 
   const input = document.getElementById('ai-input');
   const sendBtn = document.getElementById('ai-send-btn');
@@ -972,7 +1433,6 @@ async function handleAiSubmit(e) {
       : 'Tolong analisis file yang saya lampirkan.'
   );
 
-  // Reset input & preview segera
   if (input) {
     input.value = '';
     input.style.height = 'auto';
@@ -981,6 +1441,7 @@ async function handleAiSubmit(e) {
   renderAiAttachmentPreview();
 
   const userMsgObj = {
+    id: null,
     role: 'user',
     content: questionText,
     attachments: attachmentsToSend.map(a => ({ name: a.name, kind: a.kind, size: a.size })),
@@ -995,7 +1456,7 @@ async function handleAiSubmit(e) {
   scrollAiMessagesToBottom(true);
 
   try {
-    // Pastikan percakapan tersimpan di database
+    // Buat baris percakapan baru jika belum ada
     if (!activeAiConversationId && currentUser) {
       const title = makeChatTitle(questionText);
       const nowIso = new Date().toISOString();
@@ -1009,7 +1470,13 @@ async function handleAiSubmit(e) {
         .select()
         .single();
 
-      if (!convErr && created) {
+      if (convErr) {
+        console.error('[Dossiq AI] create conversation error:', convErr);
+        showToast(
+          (currentLang === 'en' ? 'Chat history could not be saved: ' : 'Riwayat chat gagal disimpan: ') + convErr.message,
+          true
+        );
+      } else if (created) {
         activeAiConversationId = created.id;
         aiConversations.unshift(created);
         renderAiHistoryList();
@@ -1018,7 +1485,11 @@ async function handleAiSubmit(e) {
     }
 
     if (activeAiConversationId) {
-      await persistAiMessageRow(activeAiConversationId, 'user', questionText, [], attachmentsToSend);
+      const savedUser = await persistAiMessageRow(activeAiConversationId, 'user', questionText, [], attachmentsToSend);
+      if (savedUser?.id) {
+        userMsgObj.id = savedUser.id;
+        userMsgObj.created_at = savedUser.created_at || userMsgObj.created_at;
+      }
     }
 
     // Siapkan riwayat ringkas (10 pesan terakhir) untuk konteks
@@ -1048,27 +1519,27 @@ async function handleAiSubmit(e) {
       || (currentLang === 'en' ? 'Sorry, I did not receive a response.' : 'Maaf, tidak ada jawaban dari AI.');
     const sources = Array.isArray(data?.sources) ? data.sources : [];
 
-    aiMessages.push({
+    const aiMsgObj = {
+      id: null,
       role: 'assistant',
       content: answerText,
       sources,
       created_at: new Date().toISOString()
-    });
+    };
+    aiMessages.push(aiMsgObj);
 
     if (activeAiConversationId) {
-      const nowIso = new Date().toISOString();
-      await persistAiMessageRow(activeAiConversationId, 'assistant', answerText, sources, []);
-      await sb.from('ai_conversations').update({ updated_at: nowIso }).eq('id', activeAiConversationId);
-      const conv = aiConversations.find(c => String(c.id) === String(activeAiConversationId));
-      if (conv) {
-        conv.updated_at = nowIso;
-        aiConversations.sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
-        renderAiHistoryList();
+      const savedAi = await persistAiMessageRow(activeAiConversationId, 'assistant', answerText, sources, []);
+      if (savedAi?.id) {
+        aiMsgObj.id = savedAi.id;
+        aiMsgObj.created_at = savedAi.created_at || aiMsgObj.created_at;
       }
+      await touchAiConversationTimestamp(activeAiConversationId);
     }
   } catch (err) {
     const errMsg = err?.message || 'Gagal menghubungi Dossiq AI.';
     aiMessages.push({
+      id: null,
       role: 'assistant',
       content: `**Error:** ${errMsg}`,
       sources: [],
