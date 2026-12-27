@@ -1660,6 +1660,9 @@ async function handleGroupChatSubmit(e) {
   if (btn) btn.disabled = true;
 
   try {
+    const tugas = dataTugas.find(item => item.id === activeDetailTugasId);
+    const myGroup = tugas ? getMyGroupForTugas(tugas.id) : dataKelompok.find(g => String(g.id) === String(activeChatGroupId));
+
     const saved = await insertGroupChatRowSafe(
       activeChatGroupId,
       getMyEmailLower(),
@@ -1672,11 +1675,20 @@ async function handleGroupChatSubmit(e) {
       appendGroupChatBubbleDom(saved);
     }
 
+    // Kirim Push Notification HP ke anggota kelompok lain (non-blocking)
+    if (typeof notifyGroupChatSent === 'function') {
+      notifyGroupChatSent({
+        kelompokId: activeChatGroupId,
+        tugasId: activeDetailTugasId,
+        groupName: myGroup?.nama_kelompok || '',
+        senderName: getMyDisplayName(),
+        messageText: text
+      }).catch(() => {});
+    }
+
     // Jika pesan menyebut @dossiq, panggil AI dan simpan balasannya ke chat kelompok
     if (/@dossiq\b/i.test(text) && typeof callDossiqAiEndpoint === 'function') {
-      const tugas = dataTugas.find(item => item.id === activeDetailTugasId);
       const mk = tugas ? dataMatkul.find(m => m.id === tugas.matkul_id) : null;
-      const myGroup = tugas ? getMyGroupForTugas(tugas.id) : null;
       const recentHistory = activeGroupChats.slice(-8).map(m => ({
         role: (m.is_ai || String(m.sender_email || '').toLowerCase() === 'ai@dossiq.app') ? 'assistant' : 'user',
         content: `${m.sender_name || m.sender_nama || 'Mahasiswa'}: ${m.message ?? m.pesan ?? m.content ?? ''}`
@@ -1702,6 +1714,15 @@ async function handleGroupChatSubmit(e) {
           if (savedAi && !activeGroupChats.some(m => String(m.id) === String(savedAi.id))) {
             activeGroupChats.push(savedAi);
             appendGroupChatBubbleDom(savedAi);
+          }
+          if (typeof notifyGroupChatSent === 'function') {
+            notifyGroupChatSent({
+              kelompokId: activeChatGroupId,
+              tugasId: activeDetailTugasId,
+              groupName: myGroup?.nama_kelompok || '',
+              senderName: 'Dossiq AI',
+              messageText: aiReply
+            }).catch(() => {});
           }
         }
       } catch (aiErr) {
