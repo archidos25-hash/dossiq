@@ -652,9 +652,6 @@ function renderTugasDetailBody() {
   let tabsHtml = '';
   if (isKelompok) {
     const tabCols = myGroup ? 'grid-cols-3' : 'grid-cols-2';
-    const chatCountBadge = myGroup && activeGroupChats.length > 0
-      ? `<span class="text-[10.5px] px-1.5 py-0.2 rounded-full bg-apple-blue/15 dark:bg-apple-darkBlue/25 text-apple-blue dark:text-apple-darkBlue font-semibold">${activeGroupChats.length}</span>`
-      : '';
 
     tabsHtml = `
       <div class="td-segmented ${tabCols} shrink-0">
@@ -670,7 +667,6 @@ function renderTugasDetailBody() {
           <button type="button" onclick="setTugasDetailTab('diskusi')" class="td-tab-btn ${activeTugasTab === 'diskusi' ? 'is-active' : ''}">
             <i class="ph ph-chats-circle text-[15px]"></i>
             <span>${t('tab_chat')}</span>
-            ${chatCountBadge}
           </button>
         ` : ''}
       </div>
@@ -893,19 +889,24 @@ function buildNoGroupPanelHtml(tugas) {
             <input id="draft-group-name" type="text" required maxlength="60"
               value="${escapeHtml(draftGroupName)}"
               oninput="draftGroupName = this.value"
-              placeholder="${currentLang === 'en' ? 'e.g. Group 1' : 'Contoh: Kelompok 1'}"
               class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
           </div>
 
-          <div class="relative">
+          <div class="relative" id="draft-member-wrap">
             <label class="block text-[12px] font-semibold text-apple-sub dark:text-apple-darkSub mb-1.5">
               ${currentLang === 'en' ? 'Add Members (Optional)' : 'Tambah Anggota (Opsional)'}
             </label>
-            <input id="draft-member-search" type="text" autocomplete="off"
-              oninput="handleDraftMemberSearch(this.value)"
-              onfocus="handleDraftMemberSearch(this.value)"
-              placeholder="${currentLang === 'en' ? 'Search classmate name or NIM...' : 'Ketik nama atau 2 digit NIM teman...'}"
-              class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
+            <div class="relative">
+              <input id="draft-member-search" type="text" autocomplete="off"
+                oninput="handleDraftMemberSearch(this.value)"
+                onfocus="handleDraftMemberSearch(this.value)"
+                onkeydown="if (event.key === 'Escape') closeMemberDropdown('draft')"
+                class="apple-input w-full pl-3.5 pr-10 py-2.5 rounded-[12px] text-[14px]" />
+              <button id="draft-member-close-btn" type="button" onmousedown="event.preventDefault()" onclick="closeMemberDropdown('draft', true)" aria-label="Tutup daftar"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/[0.06] dark:bg-white/[0.10] text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white flex items-center justify-center transition">
+                <i class="ph-bold ph-x text-[12px]"></i>
+              </button>
+            </div>
             <div id="draft-member-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-44 overflow-y-auto rounded-[14px] bg-white dark:bg-[#252528] border border-black/[0.10] dark:border-white/[0.12] shadow-xl p-1"></div>
           </div>
 
@@ -1039,15 +1040,21 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
 
       <!-- Panel Tambah Anggota (Muncul hanya saat diklik agar rapi) -->
       ${showAddMemberPanel ? `
-        <div class="relative rounded-[16px] p-3.5 bg-apple-blue/[0.06] dark:bg-apple-darkBlue/15 border border-apple-blue/20">
+        <div class="relative rounded-[16px] p-3.5 bg-apple-blue/[0.06] dark:bg-apple-darkBlue/15 border border-apple-blue/20" id="td-add-member-wrap">
           <label class="block text-[12px] font-semibold text-apple-blue dark:text-apple-darkBlue mb-1.5">
             ${currentLang === 'en' ? 'Add teammate to group' : 'Tambah teman ke kelompok'}
           </label>
-          <input id="td-add-member-search" type="text" autocomplete="off"
-            oninput="handleAddExistingMemberSearch(this.value)"
-            onfocus="handleAddExistingMemberSearch(this.value)"
-            placeholder="${currentLang === 'en' ? 'Search name or NIM...' : 'Ketik nama atau 2 digit NIM...'}"
-            class="apple-input w-full px-3.5 py-2 rounded-[11px] text-[14px]" />
+          <div class="relative">
+            <input id="td-add-member-search" type="text" autocomplete="off"
+              oninput="handleAddExistingMemberSearch(this.value)"
+              onfocus="handleAddExistingMemberSearch(this.value)"
+              onkeydown="if (event.key === 'Escape') closeMemberDropdown('existing')"
+              class="apple-input w-full pl-3.5 pr-10 py-2 rounded-[11px] text-[14px]" />
+            <button id="td-add-member-close-btn" type="button" onmousedown="event.preventDefault()" onclick="closeMemberDropdown('existing', true)" aria-label="Tutup daftar"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/[0.06] dark:bg-white/[0.10] text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white flex items-center justify-center transition">
+              <i class="ph-bold ph-x text-[12px]"></i>
+            </button>
+          </div>
           <div id="td-add-member-dropdown" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-[12px] bg-white dark:bg-[#252528] border border-black/[0.08] dark:border-white/[0.12] shadow-lg p-1"></div>
         </div>
       ` : ''}
@@ -1094,39 +1101,14 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
 // 6C. TAB 3: DISKUSI KELOMPOK REAL-TIME (@teman & @dossiq)
 // =====================================================
 function buildTugasDiskusiTabHtml(tugas, myGroup) {
-  const members = getMembersForGroup(myGroup.id);
   const myEmail = getMyEmailLower();
 
   const chatRows = activeGroupChats.length === 0
     ? `<div class="h-full min-h-[180px] flex flex-col items-center justify-center text-center px-6 text-apple-muted dark:text-apple-darkMuted">
          <i class="ph ph-chats-circle text-3xl mb-2 opacity-70"></i>
          <div class="text-[13.5px] font-medium">${currentLang === 'en' ? 'Start group discussion' : 'Mulai diskusi kelompok'}</div>
-         <div class="text-[12px] mt-1">${currentLang === 'en' ? 'Type @dossiq to ask AI right inside this chat.' : 'Ketik @dossiq untuk memanggil AI langsung di obrolan ini.'}</div>
        </div>`
     : activeGroupChats.map(msg => buildGroupChatBubbleHtml(msg, myEmail)).join('');
-
-  // Chip pintasan mention (@dossiq + rekan satu kelompok)
-  const mentionTargets = [
-    { handle: '@dossiq', label: '@dossiq', isAi: true },
-    ...members
-      .map(a => getMemberDisplay(a))
-      .filter(m => m.email !== myEmail)
-      .map(m => {
-        const first = m.nama.split(/\s+/)[0];
-        return { handle: `@${first}`, label: `@${first}`, isAi: false };
-      })
-  ];
-
-  const mentionChips = mentionTargets.map(mt => `
-    <button type="button" onclick="insertGroupMention('${escapeHtml(mt.handle)}')"
-      class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold shrink-0 transition ${
-        mt.isAi
-          ? 'bg-apple-blue/12 dark:bg-apple-darkBlue/25 text-apple-blue dark:text-apple-darkBlue hover:bg-apple-blue/20'
-          : 'bg-black/[0.05] dark:bg-white/[0.09] text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white'
-      }">
-      ${escapeHtml(mt.label)}
-    </button>
-  `).join('');
 
   return `
     <div class="flex-1 flex flex-col min-h-0 gap-2.5">
@@ -1134,15 +1116,12 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
         ${chatRows}
       </div>
 
-      <div class="shrink-0 space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          ${mentionChips}
-        </div>
+      <div class="shrink-0 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
         <form onsubmit="handleGroupChatSubmit(event)" class="flex items-end gap-2">
           <textarea id="td-chat-input" rows="1"
             oninput="autoResizeTextarea(this)"
             onkeydown="handleGroupChatKeydown(event)"
-            placeholder="${currentLang === 'en' ? 'Message group or @dossiq...' : 'Ketik pesan atau @dossiq...'}"
+            placeholder="${currentLang === 'en' ? 'Write a message...' : 'Tulis pesan...'}"
             class="apple-input flex-1 px-3.5 py-2.5 rounded-[18px] text-[14.5px] resize-none max-h-28 leading-snug"></textarea>
           <button id="td-chat-send-btn" type="submit" aria-label="Kirim"
             class="w-10 h-10 rounded-full bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition">
@@ -1253,6 +1232,28 @@ function handleDraftMemberSearch(query) {
     `).join('');
   }
   dd.classList.remove('hidden');
+  document.getElementById('draft-member-close-btn')?.classList.remove('hidden');
+}
+
+function closeMemberDropdown(which = 'all', clearInput = false) {
+  if (which === 'draft' || which === 'all') {
+    document.getElementById('draft-member-dropdown')?.classList.add('hidden');
+    document.getElementById('draft-member-close-btn')?.classList.add('hidden');
+    const inp = document.getElementById('draft-member-search');
+    if (inp) {
+      if (clearInput) inp.value = '';
+      if (document.activeElement === inp) inp.blur();
+    }
+  }
+  if (which === 'existing' || which === 'all') {
+    document.getElementById('td-add-member-dropdown')?.classList.add('hidden');
+    document.getElementById('td-add-member-close-btn')?.classList.add('hidden');
+    const inp = document.getElementById('td-add-member-search');
+    if (inp) {
+      if (clearInput) inp.value = '';
+      if (document.activeElement === inp) inp.blur();
+    }
+  }
 }
 
 function addDraftGroupMember(email) {
@@ -1422,6 +1423,7 @@ function handleAddExistingMemberSearch(query) {
     `).join('');
   }
   dd.classList.remove('hidden');
+  document.getElementById('td-add-member-close-btn')?.classList.remove('hidden');
 }
 
 async function addMemberToMyGroup(email) {
@@ -1737,16 +1739,19 @@ async function handleGroupChatSubmit(e) {
   }
 }
 
-// Tutup dropdown autocomplete anggota saat klik di luar
-document.addEventListener('click', (e) => {
+// Tutup dropdown autocomplete anggota saat ketuk/klik di luar (termasuk iOS Safari)
+function handleOutsideMemberDropdown(e) {
+  const target = e.target;
+  const w1 = document.getElementById('draft-member-wrap');
   const d1 = document.getElementById('draft-member-dropdown');
-  const i1 = document.getElementById('draft-member-search');
-  if (d1 && !d1.classList.contains('hidden') && !d1.contains(e.target) && e.target !== i1) {
-    d1.classList.add('hidden');
+  if (d1 && !d1.classList.contains('hidden') && (!w1 || !w1.contains(target))) {
+    closeMemberDropdown('draft');
   }
+  const w2 = document.getElementById('td-add-member-wrap');
   const d2 = document.getElementById('td-add-member-dropdown');
-  const i2 = document.getElementById('td-add-member-search');
-  if (d2 && !d2.classList.contains('hidden') && !d2.contains(e.target) && e.target !== i2) {
-    d2.classList.add('hidden');
+  if (d2 && !d2.classList.contains('hidden') && (!w2 || !w2.contains(target))) {
+    closeMemberDropdown('existing');
   }
-});
+}
+document.addEventListener('pointerdown', handleOutsideMemberDropdown, true);
+document.addEventListener('touchstart', handleOutsideMemberDropdown, { passive: true, capture: true });
