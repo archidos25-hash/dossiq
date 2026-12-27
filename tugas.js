@@ -35,6 +35,8 @@ function getMyEmailLower() {
 }
 
 function getMyDisplayName() {
+  const nick = String(currentMahasiswa?.nama_panggilan || '').trim();
+  if (nick) return nick;
   return String(currentMahasiswa?.nama || getFirstName() || 'Mahasiswa').trim();
 }
 
@@ -129,9 +131,11 @@ function isTugasDoneForMe(tugas) {
 function getMemberDisplay(a) {
   const email = String(a?.email || '').trim().toLowerCase();
   const mhs = findMahasiswaByEmail(email);
-  const nama = String(a?.nama || a?.nama_mahasiswa || mhs?.nama || email || 'Mahasiswa').trim();
-  const nim = String(a?.nim || mhs?.nim || '').trim();
-  return { email, nama, nim };
+  const nama = String(mhs?.nama_panggilan || mhs?.nama || a?.nama || a?.nama_mahasiswa || email || 'Mahasiswa').trim();
+  const nim = String(mhs?.nim || a?.nim || '').trim();
+  const foto_url = String(mhs?.foto_url || '').trim();
+  const id = mhs?.id ?? a?.mahasiswa_id ?? null;
+  return { id, email, nama, nim, foto_url };
 }
 
 function isDeadlineUrgent(iso) {
@@ -1066,6 +1070,7 @@ function buildNoGroupPanelHtml(tugas) {
         const memberNames = members.map(a => getMemberDisplay(a).nama.split(' ')[0]).join(', ');
         return `
           <div class="rounded-[16px] p-4 bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            ${typeof renderGroupAvatarHtml === 'function' ? renderGroupAvatarHtml(g.foto_url, g.nama_kelompok, 'w-11 h-11', 'text-[19px]') : ''}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-semibold text-[14.5px] text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(g.nama_kelompok)}</span>
@@ -1113,19 +1118,21 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
       <div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[14px] bg-white dark:bg-apple-darkCard border ${
         isLeader ? 'border-apple-orange/45' : 'border-black/[0.06] dark:border-white/[0.08]'
       }">
-        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div class="w-8 h-8 rounded-full ${
-            isLeader
-              ? 'bg-apple-orange/15 text-[#C96A00] dark:text-[#FFB340]'
-              : 'bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk'
-          } text-[11.5px] font-bold flex items-center justify-center shrink-0">
-            ${escapeHtml(initials)}
-          </div>
+        <button type="button" onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal('${escapeHtml(info.email || info.id || '')}')"
+          class="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:opacity-85 transition">
+          ${info.foto_url
+            ? `<img src="${escapeHtml(info.foto_url)}" alt="${escapeHtml(info.nama)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.12]" />`
+            : `<div class="w-8 h-8 rounded-full ${
+                isLeader
+                  ? 'bg-apple-orange/15 text-[#C96A00] dark:text-[#FFB340]'
+                  : 'bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk'
+              } text-[11.5px] font-bold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`
+          }
           <div class="min-w-0 flex-1">
             <div class="text-[13.5px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">${escapeHtml(info.nama)}${isMe ? (currentLang === 'en' ? ' (You)' : ' (Kamu)') : ''}</div>
             ${info.nim ? `<div class="text-[11px] text-apple-muted dark:text-apple-darkMuted mt-0.5">${escapeHtml(info.nim)}</div>` : ''}
           </div>
-        </div>
+        </button>
         ${isLeader
           ? `<button type="button" onclick="setExistingGroupLeader('${escapeHtml(myGroup.id)}', '', '')" title="Hapus ketua"
                class="leader-badge shrink-0 hover:opacity-80 transition cursor-pointer">
@@ -1146,23 +1153,35 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
     <div class="space-y-4">
       <!-- Ringkasan Kartu Kelompok -->
       <div class="rounded-[18px] p-4 bg-apple-bg dark:bg-apple-darkSurface border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-apple-muted dark:text-apple-darkMuted">
-            ${currentLang === 'en' ? 'Your Group' : 'Kelompok Kamu'}
-          </div>
-          <h4 class="text-[17px] font-bold text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(myGroup.nama_kelompok)}</h4>
-          ${leader.nama ? `
-            <div class="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-[#C96A00] dark:text-[#FFB340]">
-              <i class="ph-fill ph-crown text-[13px]"></i>
-              <span>${t('leader')}: ${escapeHtml(leader.nama)}</span>
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" onclick="${myGroup.foto_url ? `if (typeof openAvatarLightbox === 'function') openAvatarLightbox('${escapeHtml(myGroup.foto_url)}', '${escapeHtml(myGroup.nama_kelompok)}')` : `if (typeof openEditGroupModal === 'function') openEditGroupModal('${escapeHtml(myGroup.id)}')`}"
+            class="shrink-0 active:scale-95 transition">
+            ${typeof renderGroupAvatarHtml === 'function' ? renderGroupAvatarHtml(myGroup.foto_url, myGroup.nama_kelompok, 'w-12 h-12', 'text-[22px]') : ''}
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-apple-muted dark:text-apple-darkMuted">
+              ${currentLang === 'en' ? 'Your Group' : 'Kelompok Kamu'}
             </div>
-          ` : ''}
+            <h4 class="text-[16.5px] font-bold text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(myGroup.nama_kelompok)}</h4>
+            ${leader.nama ? `
+              <div class="mt-0.5 inline-flex items-center gap-1 text-[12px] font-medium text-[#C96A00] dark:text-[#FFB340]">
+                <i class="ph-fill ph-crown text-[13px]"></i>
+                <span class="truncate">${t('leader')}: ${escapeHtml(leader.nama)}</span>
+              </div>
+            ` : ''}
+          </div>
         </div>
-        <button type="button" onclick="toggleAddMemberPanel()"
-          class="px-3 py-2 rounded-full bg-apple-blue/12 dark:bg-apple-darkBlue/25 hover:bg-apple-blue/20 text-apple-blue dark:text-apple-darkBlue text-[12px] font-semibold flex items-center gap-1 shrink-0 transition">
-          <i class="ph-bold ${showAddMemberPanel ? 'ph-x' : 'ph-user-plus'} text-[14px]"></i>
-          <span>${showAddMemberPanel ? t('cancel') : (currentLang === 'en' ? 'Member' : 'Anggota')}</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="if (typeof openEditGroupModal === 'function') openEditGroupModal('${escapeHtml(myGroup.id)}')" title="Edit kelompok"
+            class="w-9 h-9 rounded-full bg-white dark:bg-apple-darkCard border border-black/[0.08] dark:border-white/[0.10] text-apple-sub dark:text-apple-darkSub hover:text-apple-blue dark:hover:text-apple-darkBlue flex items-center justify-center transition">
+            <i class="ph-bold ph-pencil-simple text-[15px]"></i>
+          </button>
+          <button type="button" onclick="toggleAddMemberPanel()"
+            class="px-3 py-2 rounded-full bg-apple-blue/12 dark:bg-apple-darkBlue/25 hover:bg-apple-blue/20 text-apple-blue dark:text-apple-darkBlue text-[12px] font-semibold flex items-center gap-1 transition">
+            <i class="ph-bold ${showAddMemberPanel ? 'ph-x' : 'ph-user-plus'} text-[14px]"></i>
+            <span>${showAddMemberPanel ? t('cancel') : (currentLang === 'en' ? 'Member' : 'Anggota')}</span>
+          </button>
+        </div>
       </div>
 
       <!-- Panel Tambah Anggota (Muncul hanya saat diklik agar rapi) -->
@@ -1307,13 +1326,32 @@ function buildGroupChatBubbleHtml(msg, myEmail) {
     `;
   }
 
+  const senderMhs = (typeof findStudentForProfile === 'function')
+    ? (findStudentForProfile(senderEmail) || findStudentForProfile(senderName))
+    : null;
+  const liveSenderName = senderMhs && typeof getDisplayNameFor === 'function'
+    ? getDisplayNameFor(senderMhs, senderName)
+    : senderName;
+  const profileArg = senderMhs ? String(senderMhs.id) : escapeHtml(senderEmail || senderName);
+  const senderAvatarHtml = typeof renderAvatarCircleHtml === 'function'
+    ? renderAvatarCircleHtml(senderMhs?.foto_url, liveSenderName, 'w-7 h-7', 'text-[10px]')
+    : '';
+
   return `
-    <div class="flex flex-col items-start">
-      <div class="max-w-[82%] rounded-[18px] rounded-bl-[6px] px-3.5 py-2.5 bg-apple-bg dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk">
-        <div class="text-[11.5px] font-semibold text-apple-blue dark:text-apple-darkBlue mb-0.5">${escapeHtml(senderName)}</div>
-        <div class="text-[14px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">${escapeHtml(text)}</div>
+    <div class="flex items-end gap-2">
+      <button type="button" onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal('${profileArg}')" class="shrink-0 mb-4 active:scale-95 transition">
+        ${senderAvatarHtml}
+      </button>
+      <div class="flex flex-col items-start min-w-0 max-w-[80%]">
+        <div class="rounded-[18px] rounded-bl-[6px] px-3.5 py-2.5 bg-apple-bg dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk">
+          <button type="button" onclick="if (typeof openUserProfileModal === 'function') openUserProfileModal('${profileArg}')"
+            class="text-[11.5px] font-semibold text-apple-blue dark:text-apple-darkBlue hover:underline mb-0.5 block text-left">
+            ${escapeHtml(liveSenderName)}
+          </button>
+          <div class="text-[14px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">${escapeHtml(text)}</div>
+        </div>
+        <span class="text-[10px] text-apple-muted dark:text-apple-darkMuted mt-1 px-1">${escapeHtml(timeStr)}</span>
       </div>
-      <span class="text-[10px] text-apple-muted dark:text-apple-darkMuted mt-1 px-1">${escapeHtml(timeStr)}</span>
     </div>
   `;
 }
@@ -1980,7 +2018,8 @@ function renderMyGroupsPage() {
       const done = isTugasDoneForMe(tugas);
       return `
         <div class="apple-card rounded-[20px] p-4 sm:p-5 space-y-3">
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            ${typeof renderGroupAvatarHtml === 'function' ? renderGroupAvatarHtml(group.foto_url, group.nama_kelompok, 'w-12 h-12', 'text-[22px]') : ''}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${mk ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-blue/10 dark:bg-apple-darkBlue/20 text-apple-blue dark:text-apple-darkBlue">${escapeHtml(mk.nama_matkul)}</span>` : ''}
