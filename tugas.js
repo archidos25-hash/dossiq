@@ -10,6 +10,8 @@
 // =====================================================
 let activeDetailTugasId = null;
 let activeTugasTab = 'detail';       // 'detail' | 'kelompok' | 'diskusi'
+let tugasTypeFilter = 'all';         // 'all' | 'individu' | 'kelompok'
+let submitterPickerTugasId = null;
 let activeGroupSubMode = 'buat';     // 'buat' | 'gabung' (saat belum punya kelompok)
 let showAddMemberPanel = false;      // panel "+ Anggota" di kelompok (collapsed by default)
 
@@ -157,6 +159,44 @@ function setTugasFilter(val) {
   renderTugas();
 }
 
+function setTugasTypeFilter(val) {
+  tugasTypeFilter = ['individu', 'kelompok'].includes(val) ? val : 'all';
+  document.querySelectorAll('.ttype-btn').forEach(btn => {
+    const active = btn.dataset.ttype === tugasTypeFilter;
+    btn.className = active
+      ? 'ttype-btn px-3 py-1.5 rounded-full text-[12px] font-semibold bg-apple-ink dark:bg-white text-white dark:text-apple-ink shadow-sm transition shrink-0'
+      : 'ttype-btn px-3 py-1.5 rounded-full text-[12px] font-semibold bg-white dark:bg-apple-darkCard text-apple-sub dark:text-apple-darkSub border border-black/[0.08] dark:border-white/[0.10] transition shrink-0';
+  });
+  renderTugas();
+}
+
+function buildMatkulGroupedTugasHtml(items, matkulMap) {
+  const grouped = new Map();
+  items.forEach(item => {
+    const key = item.matkul_id || 'lainnya';
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(item);
+  });
+
+  let html = '';
+  grouped.forEach((groupItems, mkId) => {
+    const mk = matkulMap.get(mkId);
+    const mkName = mk ? mk.nama_matkul : (currentLang === 'en' ? 'General' : 'Umum');
+    html += `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h4 class="text-[12px] font-semibold uppercase tracking-wider text-apple-sub dark:text-apple-darkSub truncate">${escapeHtml(mkName)}</h4>
+          <span class="text-[11px] font-medium text-apple-muted dark:text-apple-darkMuted">${groupItems.length}</span>
+        </div>
+        <div class="space-y-2.5">
+          ${groupItems.map(item => buildSwipeableTugasCard(item)).join('')}
+        </div>
+      </div>
+    `;
+  });
+  return html;
+}
+
 function renderTugas() {
   const list = document.getElementById('list-tugas');
   if (!list) return;
@@ -164,7 +204,10 @@ function renderTugas() {
   const matkulMap = new Map(dataMatkul.map(m => [m.id, m]));
   const items = dataTugas.filter(item => {
     const done = isTugasDoneForMe(item);
-    return tugasFilter === 'sudah' ? done : !done;
+    if (tugasFilter === 'sudah' ? !done : done) return false;
+    if (tugasTypeFilter === 'individu' && item.tipe === 'kelompok') return false;
+    if (tugasTypeFilter === 'kelompok' && item.tipe !== 'kelompok') return false;
+    return true;
   });
 
   if (items.length === 0) {
@@ -175,14 +218,6 @@ function renderTugas() {
     `;
     return;
   }
-
-  // Kelompokkan berdasarkan mata kuliah agar rapi
-  const grouped = new Map();
-  items.forEach(item => {
-    const key = item.matkul_id || 'lainnya';
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(item);
-  });
 
   const swipeHint = currentLang === 'en'
     ? 'Swipe card left/right to update status · Tap for details'
@@ -195,21 +230,38 @@ function renderTugas() {
     </div>
   `;
 
-  grouped.forEach((groupItems, mkId) => {
-    const mk = matkulMap.get(mkId);
-    const mkName = mk ? mk.nama_matkul : (currentLang === 'en' ? 'General' : 'Umum');
-    html += `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-1">
-          <h3 class="text-[12.5px] font-semibold uppercase tracking-wider text-apple-sub dark:text-apple-darkSub truncate">${escapeHtml(mkName)}</h3>
-          <span class="text-[11px] font-medium text-apple-muted dark:text-apple-darkMuted">${groupItems.length}</span>
+  if (tugasTypeFilter === 'all') {
+    const individuItems = items.filter(i => i.tipe !== 'kelompok');
+    const kelompokItems = items.filter(i => i.tipe === 'kelompok');
+
+    if (individuItems.length > 0) {
+      html += `
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 px-1 pt-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-apple-blue/12 dark:bg-apple-darkBlue/20 text-apple-blue dark:text-apple-darkBlue text-[12px] font-bold">
+              <i class="ph-fill ph-user text-[13px]"></i> ${t('individu')} (${individuItems.length})
+            </span>
+          </div>
+          <div class="space-y-4">${buildMatkulGroupedTugasHtml(individuItems, matkulMap)}</div>
         </div>
-        <div class="space-y-2.5">
-          ${groupItems.map(item => buildSwipeableTugasCard(item)).join('')}
+      `;
+    }
+
+    if (kelompokItems.length > 0) {
+      html += `
+        <div class="space-y-3 ${individuItems.length > 0 ? 'pt-3 border-t border-black/[0.06] dark:border-white/[0.08]' : ''}">
+          <div class="flex items-center gap-2 px-1 pt-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/12 dark:bg-purple-400/20 text-purple-600 dark:text-purple-300 text-[12px] font-bold">
+              <i class="ph-fill ph-users-three text-[13px]"></i> ${t('kelompok')} (${kelompokItems.length})
+            </span>
+          </div>
+          <div class="space-y-4">${buildMatkulGroupedTugasHtml(kelompokItems, matkulMap)}</div>
         </div>
-      </div>
-    `;
-  });
+      `;
+    }
+  } else {
+    html += `<div class="space-y-4">${buildMatkulGroupedTugasHtml(items, matkulMap)}</div>`;
+  }
 
   list.innerHTML = html;
   bindTugasSwipeEvents();
@@ -455,14 +507,14 @@ async function handleQuickToggleTugas(tugasId, event) {
 // =====================================================
 // 5. UPDATE STATUS SELESAI / BELUM (INDIVIDU & KELOMPOK)
 // =====================================================
-async function updateGroupSubmissionDb(group, markDone) {
+async function updateGroupSubmissionDb(group, markDone, customSubmitterName = null) {
   let userId = currentUser?.id || null;
   if (!userId) {
     const { data: { session } } = await sb.auth.getSession();
     userId = session?.user?.id || null;
   }
 
-  const submitterName = markDone ? getMyDisplayName() : null;
+  const submitterName = markDone ? String(customSubmitterName || getMyDisplayName()).trim() : null;
   const nowIso = markDone ? new Date().toISOString() : null;
 
   const candidates = [
@@ -532,15 +584,76 @@ async function upsertPersonalProgresDb(tugasId, markDone) {
   if (res.data) dataProgres.push(res.data);
 }
 
-async function toggleTugasStatus(tugasId, markDone) {
+function openSubmitterPickerModal(tugasId) {
+  const tugas = dataTugas.find(item => item.id === tugasId);
+  const myGroup = tugas ? getMyGroupForTugas(tugas.id) : null;
+  if (!tugas || !myGroup) return;
+
+  submitterPickerTugasId = tugasId;
+  const members = getMembersForGroup(myGroup.id).map(a => getMemberDisplay(a));
+  const currentSubmitter = getGroupSubmitterName(myGroup) || getMyDisplayName();
+
+  const chipsEl = document.getElementById('submitter-member-chips');
+  const inp = document.getElementById('submitter-name-input');
+  if (chipsEl) {
+    chipsEl.innerHTML = members.map(m => `
+      <button type="button" onclick="selectSubmitterChip('${escapeHtml(m.nama)}')"
+        class="px-2.5 py-1.5 rounded-full text-[12px] font-medium bg-apple-bg dark:bg-apple-darkSurface hover:bg-apple-blue/15 hover:text-apple-blue dark:hover:text-apple-darkBlue text-apple-ink dark:text-apple-darkInk transition">
+        ${escapeHtml(m.nama)}
+      </button>
+    `).join('');
+  }
+  if (inp) {
+    inp.value = currentSubmitter;
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  }
+  document.getElementById('submitter-overlay')?.classList.remove('hidden');
+}
+
+function selectSubmitterChip(name) {
+  const inp = document.getElementById('submitter-name-input');
+  if (inp) {
+    inp.value = name;
+    inp.focus();
+  }
+}
+
+function closeSubmitterModal() {
+  document.getElementById('submitter-overlay')?.classList.add('hidden');
+  submitterPickerTugasId = null;
+}
+
+async function confirmSubmitterModal() {
+  if (!submitterPickerTugasId) return;
+  const inp = document.getElementById('submitter-name-input');
+  const name = String(inp?.value || '').trim();
+  if (!name) {
+    showToast(currentLang === 'en' ? 'Enter submitter name' : 'Ketik nama yang mengumpulkan', true);
+    return;
+  }
+  const tid = submitterPickerTugasId;
+  closeSubmitterModal();
+  await toggleTugasStatus(tid, true, name);
+}
+
+async function toggleTugasStatus(tugasId, markDone, customSubmitterName = null) {
   const tugas = dataTugas.find(item => item.id === tugasId);
   if (!tugas) return;
+
+  // Untuk tugas kelompok yang punya grup, saat menandai selesai tanpa nama pengumpul -> tampilkan pilihan/ketik pengumpul
+  if (tugas.tipe === 'kelompok' && markDone && customSubmitterName === null) {
+    const myGroup = getMyGroupForTugas(tugas.id);
+    if (myGroup) {
+      openSubmitterPickerModal(tugasId);
+      return;
+    }
+  }
 
   try {
     if (tugas.tipe === 'kelompok') {
       const myGroup = getMyGroupForTugas(tugas.id);
       if (myGroup) {
-        await updateGroupSubmissionDb(myGroup, markDone);
+        await updateGroupSubmissionDb(myGroup, markDone, customSubmitterName);
       }
     }
 
@@ -553,6 +666,7 @@ async function toggleTugasStatus(tugasId, markDone) {
     );
 
     renderTugas();
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
     if (activeDetailTugasId === tugasId) renderTugasDetailBody();
   } catch (err) {
     showToast((currentLang === 'en' ? 'Failed to update: ' : 'Gagal mengubah status: ') + (err?.message || ''), true);
@@ -585,10 +699,16 @@ function openTugasDetail(tugasId, preferredTab = null) {
   renderTugasDetailBody();
 
   if (tugas.tipe === 'kelompok') {
-    const myGroup = getMyGroupForTugas(tugas.id);
-    if (myGroup) {
-      loadAndSubscribeGroupChat(myGroup.id);
-    }
+    reloadKelompokTablesOnly().then(() => {
+      if (activeDetailTugasId !== tugasId) return;
+      renderTugas();
+      if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
+      renderTugasDetailBody();
+      const refreshedGroup = getMyGroupForTugas(tugas.id);
+      if (refreshedGroup && String(activeChatGroupId) !== String(refreshedGroup.id)) {
+        loadAndSubscribeGroupChat(refreshedGroup.id);
+      }
+    }).catch(() => {});
   }
 }
 
@@ -779,9 +899,12 @@ function buildTugasDetailTabHtml(tugas, myGroup) {
       ${groupQuickCard}
 
       ${done && submitter ? `
-        <div class="rounded-[14px] px-4 py-3 bg-apple-green/12 dark:bg-apple-green/20 text-[#248A3D] dark:text-[#30D158] text-[13px] font-medium flex items-center gap-2">
-          <i class="ph-fill ph-check-circle text-[17px] shrink-0"></i>
-          <span>${t('submitted_by')}: <strong>${escapeHtml(submitter)}</strong></span>
+        <div class="rounded-[14px] px-4 py-3 bg-apple-green/12 dark:bg-apple-green/20 text-[#248A3D] dark:text-[#30D158] text-[13px] font-medium flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="ph-fill ph-check-circle text-[17px] shrink-0"></i>
+            <span class="truncate">${t('submitted_by')}: <strong>${escapeHtml(submitter)}</strong></span>
+          </div>
+          ${myGroup ? `<button type="button" onclick="openSubmitterPickerModal(${tugas.id})" class="px-2.5 py-1 rounded-full bg-white/70 dark:bg-black/25 text-[11.5px] font-semibold shrink-0 hover:opacity-80 transition">Ubah</button>` : ''}
         </div>
       ` : ''}
 
@@ -812,10 +935,8 @@ function resetDraftGroup(tugasId) {
       nama: getMyDisplayName(),
       nim: getMyNim()
     });
-    draftLeaderEmail = myEmail;
-  } else {
-    draftLeaderEmail = '';
   }
+  draftLeaderEmail = '';
 
   const existingGroups = getGroupsForTugas(tugasId);
   activeGroupSubMode = existingGroups.length > 0 ? 'gabung' : 'buat';
@@ -859,7 +980,10 @@ function buildNoGroupPanelHtml(tugas) {
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${isLeader
-              ? `<span class="leader-badge shrink-0"><i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')}</span>`
+              ? `<button type="button" onclick="setDraftGroupLeader('')" title="Hapus ketua"
+                   class="leader-badge shrink-0 hover:opacity-80 transition cursor-pointer">
+                   <i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')} <i class="ph-bold ph-x text-[10px] ml-0.5 opacity-70"></i>
+                 </button>`
               : `<button type="button" onclick="setDraftGroupLeader('${escapeHtml(m.email)}')" title="${t('set_leader')}"
                    class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition flex items-center gap-1 bg-black/[0.05] dark:bg-white/[0.08] text-apple-sub dark:text-apple-darkSub hover:bg-apple-orange/15 hover:text-[#C96A00] dark:hover:text-[#FFB340]">
                    <i class="ph ph-crown text-[13px]"></i>
@@ -913,7 +1037,7 @@ function buildNoGroupPanelHtml(tugas) {
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-[12px] font-semibold text-apple-sub dark:text-apple-darkSub">
-                ${currentLang === 'en' ? 'Members & Leader' : 'Daftar Anggota & Pilih Ketua'} (${draftGroupMembers.length})
+                ${currentLang === 'en' ? 'Members (Leader Optional)' : 'Daftar Anggota (Ketua Opsional)'} (${draftGroupMembers.length})
               </span>
               <span class="text-[11px] text-apple-muted dark:text-apple-darkMuted">
                 <i class="ph-fill ph-crown text-apple-orange"></i> ${currentLang === 'en' ? 'Tap crown for leader' : 'Ketuk mahkota = Ketua'}
@@ -1003,7 +1127,10 @@ function buildMyGroupPanelHtml(tugas, myGroup) {
           </div>
         </div>
         ${isLeader
-          ? `<span class="leader-badge shrink-0"><i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')}</span>`
+          ? `<button type="button" onclick="setExistingGroupLeader('${escapeHtml(myGroup.id)}', '', '')" title="Hapus ketua"
+               class="leader-badge shrink-0 hover:opacity-80 transition cursor-pointer">
+               <i class="ph-fill ph-crown text-[12px]"></i> ${t('leader')} <i class="ph-bold ph-x text-[10px] ml-0.5 opacity-70"></i>
+             </button>`
           : `<button type="button" onclick="setExistingGroupLeader('${escapeHtml(myGroup.id)}', '${escapeHtml(info.email)}', '${escapeHtml(info.nama)}')"
                title="${t('set_leader')}"
                class="px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-apple-orange/15 text-apple-sub dark:text-apple-darkSub hover:text-[#C96A00] dark:hover:text-[#FFB340] text-[11px] font-semibold flex items-center gap-1 shrink-0 transition">
@@ -1266,7 +1393,6 @@ function addDraftGroupMember(email) {
     nama: mhs.nama,
     nim: mhs.nim || ''
   });
-  if (!draftLeaderEmail) draftLeaderEmail = em;
   renderTugasDetailBody();
 }
 
@@ -1282,6 +1408,11 @@ function removeDraftGroupMember(email) {
 
 function setDraftGroupLeader(email) {
   const em = String(email || '').trim().toLowerCase();
+  if (!em) {
+    draftLeaderEmail = '';
+    renderTugasDetailBody();
+    return;
+  }
   if (!draftGroupMembers.some(m => m.email === em)) return;
   draftLeaderEmail = em;
   renderTugasDetailBody();
@@ -1335,9 +1466,9 @@ async function handleCreateGroupSubmit(e) {
       throw new Error(currentLang === 'en' ? 'Session expired. Please sign in again.' : 'Sesi login tidak ditemukan. Silakan masuk ulang.');
     }
 
-    const leaderObj = draftGroupMembers.find(m => m.email === draftLeaderEmail) || draftGroupMembers[0];
-    const ketuaEmail = leaderObj?.email || getMyEmailLower();
-    const ketuaNama = leaderObj?.nama || getMyDisplayName();
+    const leaderObj = draftLeaderEmail ? draftGroupMembers.find(m => m.email === draftLeaderEmail) : null;
+    const ketuaEmail = leaderObj?.email || null;
+    const ketuaNama = leaderObj?.nama || null;
 
     const payload = {
       tugas_id: Number(activeDetailTugasId),
@@ -1359,10 +1490,24 @@ async function handleCreateGroupSubmit(e) {
       await insertMemberRowSafe(created.id, activeDetailTugasId, member);
     }
 
+    const invitedEmails = draftGroupMembers
+      .map(m => m.email)
+      .filter(em => em && em !== getMyEmailLower());
+    if (invitedEmails.length > 0 && typeof notifyGroupEvent === 'function') {
+      notifyGroupEvent({
+        kelompokId: created.id,
+        tugasId: activeDetailTugasId,
+        targetEmails: invitedEmails,
+        title: `Kelompok Baru · ${namaKelompok}`,
+        body: `${getMyDisplayName()} menambahkanmu ke kelompok "${namaKelompok}".`
+      }).catch(() => {});
+    }
+
     await reloadKelompokTablesOnly();
     showToast(currentLang === 'en' ? 'Group created!' : 'Kelompok berhasil dibuat!');
     activeTugasTab = 'kelompok';
     renderTugas();
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
     renderTugasDetailBody();
     await loadAndSubscribeGroupChat(created.id);
   } catch (err) {
@@ -1388,8 +1533,22 @@ async function joinExistingGroup(kelompokId) {
       nim: getMyNim()
     });
     await reloadKelompokTablesOnly();
+    const joinedGrp = dataKelompok.find(g => String(g.id) === String(kelompokId));
+    const otherMembers = getMembersForGroup(kelompokId)
+      .map(a => String(a.email || '').trim().toLowerCase())
+      .filter(em => em && em !== myEmail);
+    if (otherMembers.length > 0 && typeof notifyGroupEvent === 'function') {
+      notifyGroupEvent({
+        kelompokId,
+        tugasId: activeDetailTugasId,
+        targetEmails: otherMembers,
+        title: `Anggota Baru · ${joinedGrp?.nama_kelompok || 'Kelompok'}`,
+        body: `${getMyDisplayName()} baru saja bergabung ke kelompokmu.`
+      }).catch(() => {});
+    }
     showToast(currentLang === 'en' ? 'Joined group!' : 'Berhasil bergabung ke kelompok!');
     renderTugas();
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
     renderTugasDetailBody();
     await loadAndSubscribeGroupChat(kelompokId);
   } catch (err) {
@@ -1440,8 +1599,18 @@ async function addMemberToMyGroup(email) {
       nim: mhs.nim || ''
     });
     showAddMemberPanel = false;
+    if (typeof notifyGroupEvent === 'function') {
+      notifyGroupEvent({
+        kelompokId: myGroup.id,
+        tugasId: activeDetailTugasId,
+        targetEmails: [String(mhs.email).trim().toLowerCase()],
+        title: `Undangan Kelompok · ${myGroup.nama_kelompok}`,
+        body: `${getMyDisplayName()} menambahkanmu ke kelompok "${myGroup.nama_kelompok}".`
+      }).catch(() => {});
+    }
     await reloadKelompokTablesOnly();
     showToast(currentLang === 'en' ? `${mhs.nama} added` : `${mhs.nama} ditambahkan`);
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
     renderTugasDetailBody();
   } catch (err) {
     showToast(err?.message || 'Gagal menambahkan anggota', true);
@@ -1450,23 +1619,26 @@ async function addMemberToMyGroup(email) {
 
 async function setExistingGroupLeader(kelompokId, leaderEmail, leaderNama) {
   try {
+    const nextEmail = leaderEmail ? String(leaderEmail).trim().toLowerCase() : null;
+    const nextNama = leaderNama ? String(leaderNama).trim() : null;
     const { error } = await sb
       .from('tugas_kelompok')
-      .update({ ketua_email: leaderEmail, ketua_nama: leaderNama })
+      .update({ ketua_email: nextEmail, ketua_nama: nextNama })
       .eq('id', kelompokId);
 
     if (error) throw new Error(error.message);
 
     const g = dataKelompok.find(item => String(item.id) === String(kelompokId));
     if (g) {
-      g.ketua_email = leaderEmail;
-      g.ketua_nama = leaderNama;
+      g.ketua_email = nextEmail;
+      g.ketua_nama = nextNama;
     }
     showToast(
-      currentLang === 'en'
-        ? `${leaderNama} is now the group leader`
-        : `${leaderNama} dipilih sebagai Ketua Kelompok`
+      nextNama
+        ? (currentLang === 'en' ? `${nextNama} is now the group leader` : `${nextNama} dipilih sebagai Ketua Kelompok`)
+        : (currentLang === 'en' ? 'Group leader removed' : 'Ketua kelompok dihapus (opsional)')
     );
+    if (typeof renderMyGroupsPage === 'function') renderMyGroupsPage();
     renderTugasDetailBody();
   } catch (err) {
     showToast((currentLang === 'en' ? 'Failed to set leader: ' : 'Gagal mengatur ketua: ') + (err?.message || ''), true);
@@ -1755,3 +1927,124 @@ function handleOutsideMemberDropdown(e) {
 }
 document.addEventListener('pointerdown', handleOutsideMemberDropdown, true);
 document.addEventListener('touchstart', handleOutsideMemberDropdown, { passive: true, capture: true });
+
+
+// =====================================================
+// 9. HALAMAN KELOMPOK SAYA (MENU SIDE DRAWER)
+// =====================================================
+function renderMyGroupsPage() {
+  const list = document.getElementById('list-my-kelompok');
+  const countEl = document.getElementById('kelompok-count');
+  const badgeEl = document.getElementById('drawer-kelompok-badge');
+
+  const matkulMap = new Map(dataMatkul.map(m => [m.id, m]));
+  const groupTasks = dataTugas.filter(item => item.tipe === 'kelompok');
+
+  const joined = [];
+  const notJoined = [];
+  groupTasks.forEach(tgs => {
+    const grp = getMyGroupForTugas(tgs.id);
+    if (grp) joined.push({ tugas: tgs, group: grp });
+    else notJoined.push(tgs);
+  });
+
+  if (badgeEl) {
+    badgeEl.textContent = String(joined.length);
+    badgeEl.classList.toggle('hidden', joined.length === 0);
+  }
+
+  if (countEl) {
+    countEl.textContent = currentLang === 'en'
+      ? `${joined.length} active group(s)`
+      : `${joined.length} kelompok diikuti`;
+  }
+
+  if (!list) return;
+
+  if (groupTasks.length === 0) {
+    list.innerHTML = `
+      <div class="apple-card rounded-[20px] p-10 text-center text-[14px] text-apple-muted dark:text-apple-darkMuted">
+        ${currentLang === 'en' ? 'No group tasks yet.' : 'Belum ada tugas kelompok.'}
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+
+  if (joined.length > 0) {
+    html += `<div class="space-y-3">` + joined.map(({ tugas, group }) => {
+      const mk = matkulMap.get(tugas.matkul_id);
+      const members = getMembersForGroup(group.id);
+      const leader = getGroupLeaderInfo(group, members);
+      const done = isTugasDoneForMe(tugas);
+      return `
+        <div class="apple-card rounded-[20px] p-4 sm:p-5 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${mk ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-apple-blue/10 dark:bg-apple-darkBlue/20 text-apple-blue dark:text-apple-darkBlue">${escapeHtml(mk.nama_matkul)}</span>` : ''}
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${done ? 'bg-apple-green/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-apple-orange/15 text-[#C96A00] dark:text-[#FFB340]'}">
+                  ${done ? t('tugas_selesai') : t('tugas_belum')}
+                </span>
+              </div>
+              <h3 class="font-bold text-[16.5px] text-apple-ink dark:text-apple-darkInk mt-1.5 truncate">${escapeHtml(group.nama_kelompok)}</h3>
+              <div class="text-[13px] text-apple-sub dark:text-apple-darkSub truncate mt-0.5">${escapeHtml(tugas.judul)}</div>
+              <div class="flex items-center flex-wrap gap-2.5 mt-2 text-[12px] text-apple-muted dark:text-apple-darkMuted">
+                <span class="inline-flex items-center gap-1"><i class="ph ph-users text-[13px]"></i> ${members.length} anggota</span>
+                ${leader.nama ? `<span class="inline-flex items-center gap-1 text-[#C96A00] dark:text-[#FFB340]"><i class="ph-fill ph-crown text-[12px]"></i> ${escapeHtml(leader.nama.split(' ')[0])}</span>` : ''}
+                <span class="inline-flex items-center gap-1"><i class="ph ph-clock text-[13px]"></i> ${escapeHtml(formatDeadline(tugas.deadline))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="openTugasDetail(${tugas.id}, 'kelompok')"
+              class="py-2 px-3 rounded-[12px] bg-apple-bg dark:bg-apple-darkSurface hover:bg-[#E5E5EA] dark:hover:bg-apple-darkHover text-apple-ink dark:text-apple-darkInk text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition">
+              <i class="ph ph-users-three text-[15px]"></i> ${t('tab_group')}
+            </button>
+            <button type="button" onclick="openTugasDetail(${tugas.id}, 'diskusi')"
+              class="py-2 px-3 rounded-[12px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition">
+              <i class="ph-fill ph-chats-circle text-[15px]"></i> ${t('tab_chat')}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  } else {
+    html += `
+      <div class="apple-card rounded-[20px] p-7 text-center text-[13.5px] text-apple-muted dark:text-apple-darkMuted">
+        ${currentLang === 'en' ? 'You have not joined any group yet.' : 'Kamu belum bergabung di kelompok mana pun.'}
+      </div>
+    `;
+  }
+
+  if (notJoined.length > 0) {
+    html += `
+      <div class="space-y-2.5 pt-2">
+        <div class="px-1 text-[12px] font-semibold uppercase tracking-wider text-apple-sub dark:text-apple-darkSub">
+          ${currentLang === 'en' ? 'Group Tasks Without a Group' : 'Tugas Kelompok Belum Punya Kelompok'} (${notJoined.length})
+        </div>
+        <div class="space-y-2.5">
+          ${notJoined.map(tugas => {
+            const mk = matkulMap.get(tugas.matkul_id);
+            return `
+              <button type="button" onclick="openTugasDetail(${tugas.id}, 'kelompok')"
+                class="w-full apple-card rounded-[18px] p-4 text-left flex items-center justify-between gap-3 hover:border-purple-500/40 transition">
+                <div class="min-w-0 flex-1">
+                  ${mk ? `<div class="text-[11px] font-semibold text-apple-blue dark:text-apple-darkBlue truncate">${escapeHtml(mk.nama_matkul)}</div>` : ''}
+                  <div class="font-semibold text-[14.5px] text-apple-ink dark:text-apple-darkInk truncate mt-0.5">${escapeHtml(tugas.judul)}</div>
+                  <div class="text-[11.5px] text-apple-muted dark:text-apple-darkMuted mt-0.5">${escapeHtml(formatDeadline(tugas.deadline))}</div>
+                </div>
+                <span class="px-3 py-1.5 rounded-full bg-purple-500/12 dark:bg-purple-400/20 text-purple-600 dark:text-purple-300 text-[12px] font-semibold shrink-0">
+                  Buat / Gabung
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  list.innerHTML = html;
+}
