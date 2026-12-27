@@ -1155,11 +1155,21 @@ function buildTugasDiskusiTabHtml(tugas, myGroup) {
 }
 
 function buildGroupChatBubbleHtml(msg, myEmail) {
-  const isAi = Boolean(msg.is_ai || msg.role === 'assistant' || String(msg.sender_email || '').toLowerCase() === 'ai@dossiq.app');
+  const isAi = Boolean(
+    msg.is_ai ||
+    msg.role === 'assistant' ||
+    msg.role === 'model' ||
+    String(msg.sender_email || '').toLowerCase() === 'ai@dossiq.app'
+  );
+  const myUserId = currentUser?.id ? String(currentUser.id) : '';
+  const senderUid = msg.sender_user_id ? String(msg.sender_user_id) : '';
   const senderEmail = String(msg.sender_email || '').trim().toLowerCase();
-  const isMe = !isAi && senderEmail && senderEmail === myEmail;
+  const isMe = !isAi && (
+    (myUserId && senderUid && senderUid === myUserId) ||
+    (senderEmail && myEmail && senderEmail === myEmail)
+  );
   const senderName = String(msg.sender_name || msg.sender_nama || msg.pengirim_nama || (isAi ? 'Dossiq AI' : 'Teman')).trim();
-  const text = String(msg.message ?? msg.pesan ?? msg.content ?? '').trim();
+  const text = String(msg.content ?? msg.message ?? msg.pesan ?? '').trim();
   const timeStr = formatRelativeChatTime(msg.created_at);
 
   if (isAi) {
@@ -1606,34 +1616,33 @@ function handleGroupChatKeydown(e) {
 }
 
 async function insertGroupChatRowSafe(kelompokId, senderEmail, senderName, text, isAi) {
-  const sample = activeGroupChats[0] || {};
-  const candidates = [];
-
-  if ('pesan' in sample || 'sender_nama' in sample) {
-    candidates.push({
-      kelompok_id: kelompokId,
-      sender_email: senderEmail,
-      sender_nama: senderName,
-      pesan: text,
-      is_ai: isAi
-    });
-  }
-
-  candidates.push(
-    { kelompok_id: kelompokId, sender_email: senderEmail, sender_name: senderName, message: text, is_ai: isAi },
-    { kelompok_id: kelompokId, sender_email: senderEmail, sender_nama: senderName, pesan: text, is_ai: isAi },
-    { kelompok_id: kelompokId, sender_email: senderEmail, sender_name: senderName, content: text, is_ai: isAi },
-    { kelompok_id: kelompokId, sender_email: senderEmail, sender_name: senderName, message: text }
-  );
-
-  for (const row of candidates) {
-    const { data, error } = await sb.from('tugas_kelompok_chat').insert([row]).select().single();
-    if (!error) return data;
-    if (!/column|schema cache/i.test(error.message || '')) {
-      throw new Error(error.message);
+  let senderUserId = null;
+  if (!isAi) {
+    senderUserId = currentUser?.id || null;
+    if (!senderUserId) {
+      const { data: { session } } = await sb.auth.getSession();
+      senderUserId = session?.user?.id || null;
     }
   }
-  throw new Error('Skema tabel chat kelompok tidak cocok.');
+
+  const exactRow = {
+    kelompok_id: Number(kelompokId),
+    sender_user_id: isAi ? null : senderUserId,
+    sender_name: String(senderName || (isAi ? 'Dossiq AI' : 'Mahasiswa')).trim(),
+    content: String(text || '').trim(),
+    is_ai: Boolean(isAi)
+  };
+
+  const { data, error } = await sb
+    .from('tugas_kelompok_chat')
+    .insert([exactRow])
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }
 
 async function handleGroupChatSubmit(e) {
