@@ -518,6 +518,47 @@ body {
 }
 
 /* =====================================================
+   STABILISASI HALAMAN LOGIN (ANTI-LETOY / ANTI-BOUNCE)
+   ===================================================== */
+html:has(#auth-view:not(.hidden)),
+body:has(#auth-view:not(.hidden)) {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#auth-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  padding-top: max(1.25rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+#auth-view .auth-top-controls {
+  top: max(1rem, calc(env(safe-area-inset-top, 0px) + 0.5rem));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Izinkan scroll internal hanya jika tinggi layar sangat sempit (mis. HP landscape / keyboard aktif) */
+@media (max-height: 540px) {
+  #auth-view {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-top: max(4.25rem, calc(env(safe-area-inset-top, 0px) + 3.25rem));
+  }
+}
+
+/* Lencana Admin di header atas disembunyikan permanen agar tidak dobel dengan tombol Mode Admin di drawer */
+#admin-badge {
+  display: none !important;
+}
+
+/* =====================================================
    ANIMASI MIKRO (AI TYPING & FADE)
    ===================================================== */
 @keyframes dossiqPulseDot {
