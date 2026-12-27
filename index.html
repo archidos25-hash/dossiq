@@ -413,18 +413,47 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 max-w-[260px] bg-[#EFEFF4] dark:bg-apple-darkSurface p-1 rounded-[12px]">
-          <button type="button" onclick="setTugasFilter('belum')" data-tfilter="belum" data-i18n="tugas_belum"
-            class="tfilter-btn py-1.5 rounded-[9px] text-[13px] font-semibold bg-white dark:bg-[#3A3A3C] text-apple-ink dark:text-white shadow-sm transition">
-            Belum
-          </button>
-          <button type="button" onclick="setTugasFilter('sudah')" data-tfilter="sudah" data-i18n="tugas_selesai"
-            class="tfilter-btn py-1.5 rounded-[9px] text-[13px] font-medium text-apple-sub dark:text-apple-darkSub transition">
-            Selesai
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="grid grid-cols-2 w-full max-w-[220px] bg-[#EFEFF4] dark:bg-apple-darkSurface p-1 rounded-[12px]">
+            <button type="button" onclick="setTugasFilter('belum')" data-tfilter="belum" data-i18n="tugas_belum"
+              class="tfilter-btn py-1.5 rounded-[9px] text-[13px] font-semibold bg-white dark:bg-[#3A3A3C] text-apple-ink dark:text-white shadow-sm transition">
+              Belum
+            </button>
+            <button type="button" onclick="setTugasFilter('sudah')" data-tfilter="sudah" data-i18n="tugas_selesai"
+              class="tfilter-btn py-1.5 rounded-[9px] text-[13px] font-medium text-apple-sub dark:text-apple-darkSub transition">
+              Selesai
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setTugasTypeFilter('all')" data-ttype="all"
+              class="ttype-btn px-3 py-1.5 rounded-full text-[12px] font-semibold bg-apple-ink dark:bg-white text-white dark:text-apple-ink shadow-sm transition shrink-0">
+              Semua
+            </button>
+            <button type="button" onclick="setTugasTypeFilter('individu')" data-ttype="individu"
+              class="ttype-btn px-3 py-1.5 rounded-full text-[12px] font-semibold bg-white dark:bg-apple-darkCard text-apple-sub dark:text-apple-darkSub border border-black/[0.08] dark:border-white/[0.10] transition shrink-0">
+              Individu
+            </button>
+            <button type="button" onclick="setTugasTypeFilter('kelompok')" data-ttype="kelompok"
+              class="ttype-btn px-3 py-1.5 rounded-full text-[12px] font-semibold bg-white dark:bg-apple-darkCard text-apple-sub dark:text-apple-darkSub border border-black/[0.08] dark:border-white/[0.10] transition shrink-0">
+              Kelompok
+            </button>
+          </div>
         </div>
 
-        <div id="list-tugas" class="space-y-4"></div>
+        <div id="list-tugas" class="space-y-5"></div>
+      </section>
+
+      <!-- SECTION: KELOMPOK SAYA (Diakses dari Side Drawer) -->
+      <section id="sec-kelompok" class="app-section hidden space-y-5 min-w-0">
+        <div class="flex items-end justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-[26px] font-bold tracking-tight text-apple-ink dark:text-apple-darkInk leading-tight" data-i18n="title_kelompok">Kelompok</h2>
+            <p id="kelompok-count" class="text-[13px] text-apple-sub dark:text-apple-darkSub mt-0.5"></p>
+          </div>
+        </div>
+
+        <div id="list-my-kelompok" class="space-y-4"></div>
       </section>
 
       <!-- SECTION: ANGKATAN 2025 (Diakses dari Side Drawer) -->
@@ -505,6 +534,14 @@
           class="w-full px-3.5 py-2.5 rounded-[14px] bg-apple-bg dark:bg-apple-darkSurface hover:bg-[#E8E8ED] dark:hover:bg-apple-darkHover text-apple-ink dark:text-apple-darkInk text-[14px] font-medium flex items-center gap-3 transition">
           <i class="ph-bold ph-note-pencil text-[18px] text-apple-blue dark:text-apple-darkBlue"></i>
           <span data-i18n="new_chat">Obrolan Baru</span>
+        </button>
+        <button type="button" onclick="openKelompokFromDrawer()" id="drawer-kelompok-btn"
+          class="w-full px-3.5 py-2.5 rounded-[14px] hover:bg-apple-bg dark:hover:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk text-[14px] font-medium flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-3">
+            <i class="ph ph-users-four text-[19px] text-apple-sub dark:text-apple-darkSub"></i>
+            <span data-i18n="title_kelompok">Kelompok</span>
+          </span>
+          <span id="drawer-kelompok-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300">0</span>
         </button>
         <button type="button" onclick="openA25FromDrawer()" id="drawer-a25-btn"
           class="w-full px-3.5 py-2.5 rounded-[14px] hover:bg-apple-bg dark:hover:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk text-[14px] font-medium flex items-center justify-between gap-2 transition">
@@ -808,6 +845,30 @@
   </div>
 
   <!-- ===================================================== -->
+  <!-- MODAL PILIH / KETIK PENGUMPUL TUGAS KELOMPOK          -->
+  <!-- ===================================================== -->
+  <div id="submitter-overlay" onclick="if (event.target === this) closeSubmitterModal()"
+    class="fixed inset-0 z-[95] hidden bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-apple-darkCard w-full max-w-sm rounded-[22px] shadow-2xl border border-black/[0.06] dark:border-white/[0.10] p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="submitter-modal-title" class="font-semibold text-[16px] text-apple-ink dark:text-apple-darkInk">Siapa yang Mengumpulkan?</h3>
+        <button type="button" onclick="closeSubmitterModal()" aria-label="Tutup" class="w-7 h-7 rounded-full bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-sub flex items-center justify-center">
+          <i class="ph-bold ph-x text-xs"></i>
+        </button>
+      </div>
+      <div id="submitter-member-chips" class="flex flex-wrap gap-1.5"></div>
+      <div>
+        <label class="block text-[12px] font-medium text-apple-sub dark:text-apple-darkSub mb-1">Nama Pengumpul</label>
+        <input id="submitter-name-input" type="text" maxlength="80" class="apple-input w-full px-3.5 py-2.5 rounded-[12px] text-[14px]" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeSubmitterModal()" class="py-2.5 rounded-[12px] bg-[#EFEFF4] dark:bg-apple-darkSurface text-apple-ink dark:text-apple-darkInk text-[14px] font-medium transition">Batal</button>
+        <button type="button" onclick="confirmSubmitterModal()" class="py-2.5 rounded-[12px] bg-apple-green hover:bg-[#2DB84E] text-white text-[14px] font-semibold transition">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
   <!-- MODAL KONFIRMASI HAPUS (Tombol OK Warna Merah)        -->
   <!-- ===================================================== -->
   <div id="confirm-overlay" onclick="if (event.target === this) closeConfirmDialog(false)"
@@ -848,9 +909,9 @@
   </script>
 
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas -> notif) -->
-  <script src="core.js?v=5"></script>
+  <script src="core.js?v=6"></script>
   <script src="ai.js?v=6"></script>
-  <script src="tugas.js?v=10"></script>
-  <script src="notif.js?v=3"></script>
+  <script src="tugas.js?v=11"></script>
+  <script src="notif.js?v=4"></script>
 </body>
 </html>
