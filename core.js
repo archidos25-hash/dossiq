@@ -1164,24 +1164,27 @@ async function deleteItem(table, id, event) {
 // 11. RENDER: PENGUMUMAN
 // =====================================================
 function renderPengumuman() {
-  const today = getTodayMMDD();
-  const birthdayPeople = dataMahasiswa.filter(m => (m.tanggal_lahir || '').trim() === today);
-  const bdayBox = document.getElementById('birthday-container');
-
-  if (bdayBox) {
-    if (birthdayPeople.length > 0) {
-      bdayBox.classList.remove('hidden');
-      bdayBox.innerHTML = birthdayPeople.map(p => `
-        <div class="rounded-[20px] p-4 bg-gradient-to-r from-[#FF9500] to-[#FF3B30] text-white shadow-sm flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xl">🎉</div>
-          <div class="min-w-0">
-            <div class="text-[16px] font-semibold leading-snug break-words">${currentLang === 'en' ? 'Happy Birthday' : 'Selamat Ulang Tahun'}, ${escapeHtml(p.nama)}!</div>
+  if (typeof renderBirthdayBanner === 'function') {
+    renderBirthdayBanner();
+  } else {
+    const today = getTodayMMDD();
+    const birthdayPeople = dataMahasiswa.filter(m => (m.tanggal_lahir || '').trim() === today);
+    const bdayBox = document.getElementById('birthday-container');
+    if (bdayBox) {
+      if (birthdayPeople.length > 0) {
+        bdayBox.classList.remove('hidden');
+        bdayBox.innerHTML = birthdayPeople.map(p => `
+          <div class="rounded-[20px] p-4 bg-gradient-to-r from-[#FF9500] to-[#FF3B30] text-white shadow-sm flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xl">🎉</div>
+            <div class="min-w-0">
+              <div class="text-[16px] font-semibold leading-snug break-words">${currentLang === 'en' ? 'Happy Birthday' : 'Selamat Ulang Tahun'}, ${escapeHtml(p.nama_panggilan || p.nama)}!</div>
+            </div>
           </div>
-        </div>
-      `).join('');
-    } else {
-      bdayBox.classList.add('hidden');
-      bdayBox.innerHTML = '';
+        `).join('');
+      } else {
+        bdayBox.classList.add('hidden');
+        bdayBox.innerHTML = '';
+      }
     }
   }
 
@@ -1786,6 +1789,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!document.getElementById('avatar-lightbox-overlay')?.classList.contains('hidden') && typeof closeAvatarLightbox === 'function') closeAvatarLightbox();
   else if (!document.getElementById('confirm-overlay')?.classList.contains('hidden')) closeConfirmDialog(false);
+  else if (!document.getElementById('birthday-story-overlay')?.classList.contains('hidden') && typeof closeBirthdayStoryModal === 'function') closeBirthdayStoryModal();
   else if (!document.getElementById('edit-profile-overlay')?.classList.contains('hidden') && typeof closeEditMyProfileModal === 'function') closeEditMyProfileModal();
   else if (!document.getElementById('edit-group-overlay')?.classList.contains('hidden') && typeof closeEditGroupModal === 'function') closeEditGroupModal();
   else if (!document.getElementById('user-profile-overlay')?.classList.contains('hidden') && typeof closeUserProfileModal === 'function') closeUserProfileModal();
