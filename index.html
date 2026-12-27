@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="overflow-x-hidden">
+<html lang="id" class="overflow-x-clip">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -11,16 +11,48 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Dossiq" />
 
-  <!-- Icons & Web App Manifest -->
-  <link rel="icon" type="image/png" href="icon.png" />
+  <!-- Canonical & Icons (Google Search Favicon + PWA) -->
+  <link rel="canonical" href="https://archidos25-hash.github.io/dossiq/" />
+  <link rel="icon" type="image/png" sizes="48x48" href="https://archidos25-hash.github.io/dossiq/icon.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="https://archidos25-hash.github.io/dossiq/icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://archidos25-hash.github.io/dossiq/icon.png" />
+  <link rel="shortcut icon" type="image/png" href="https://archidos25-hash.github.io/dossiq/icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
   <link rel="manifest" href="manifest.json" />
 
-  <!-- Open Graph -->
+  <!-- Open Graph & Social Preview -->
+  <meta property="og:site_name" content="Dossiq" />
+  <meta property="og:url" content="https://archidos25-hash.github.io/dossiq/" />
   <meta property="og:title" content="Dossiq" />
   <meta property="og:description" content="Jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman Angkatan 2025." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://archidos25-hash.github.io/dossiq/icon.png" />
+  <meta property="og:image:alt" content="Logo Dossiq" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Dossiq" />
+  <meta name="twitter:description" content="Portal akademik Angkatan 2025 untuk jadwal kuliah, kontak PJ, materi, asisten AI, tugas, dan pengumuman." />
+  <meta name="twitter:image" content="https://archidos25-hash.github.io/dossiq/icon.png" />
+
+  <!-- Structured Data (Google Site Name & Logo) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Dossiq",
+          "alternateName": ["Dossiq A25", "Portal Akademik Dossiq"],
+          "url": "https://archidos25-hash.github.io/dossiq/"
+        },
+        {
+          "@type": "Organization",
+          "name": "Dossiq",
+          "url": "https://archidos25-hash.github.io/dossiq/",
+          "logo": "https://archidos25-hash.github.io/dossiq/icon.png"
+        }
+      ]
+    }
+  </script>
 
   <!-- Anti-flash Theme Init -->
   <script>
@@ -83,7 +115,7 @@
   </script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -92,7 +124,7 @@
   <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
-<body class="min-h-screen w-full overflow-x-hidden selection:bg-apple-blue/15 selection:text-apple-blue dark:selection:bg-apple-darkBlue/25 dark:selection:text-apple-darkBlue">
+<body class="min-h-screen w-full overflow-x-clip selection:bg-apple-blue/15 selection:text-apple-blue dark:selection:bg-apple-darkBlue/25 dark:selection:text-apple-darkBlue">
 
   <!-- TOAST -->
   <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-full bg-apple-ink/95 dark:bg-[#2C2C2E]/95 border border-white/10 text-white text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 flex items-center gap-2 max-w-[90vw]">
@@ -201,7 +233,7 @@
   <!-- ===================================================== -->
   <!-- APLIKASI UTAMA                                        -->
   <!-- ===================================================== -->
-  <div id="app-view" class="hidden min-h-screen w-full overflow-x-hidden flex flex-col bg-apple-bg dark:bg-apple-darkBg transition-colors">
+  <div id="app-view" class="hidden min-h-screen w-full overflow-x-clip flex flex-col bg-apple-bg dark:bg-apple-darkBg transition-colors">
 
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-30 apple-glass border-b border-black/[0.06] dark:border-white/[0.09]">
@@ -777,7 +809,7 @@
 
   <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas) -->
   <script src="core.js?v=4"></script>
-  <script src="ai.js?v=3"></script>
-  <script src="tugas.js?v=3"></script>
+  <script src="ai.js?v=4"></script>
+  <script src="tugas.js?v=4"></script>
 </body>
 </html>
