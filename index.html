@@ -274,7 +274,8 @@
 
         <!-- Right Controls -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <span id="user-pill" class="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-apple-sub dark:text-apple-darkSub bg-black/[0.04] dark:bg-white/[0.08] px-2.5 py-1 rounded-full"></span>
+          <button type="button" id="user-pill" onclick="if (typeof openMyProfileModal === 'function') openMyProfileModal()" title="Profil Saya"
+            class="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] px-2.5 py-1 rounded-full transition cursor-pointer"></button>
           <span id="admin-badge" class="hidden" aria-hidden="true"></span>
           <button type="button" onclick="toggleTheme()" aria-label="Ganti tema"
             class="theme-toggle-btn w-8 h-8 rounded-full flex items-center justify-center text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.10] transition">
@@ -574,15 +575,16 @@
 
       <!-- Footer Profil + Pengaturan -->
       <div class="px-3.5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-apple-blue/15 dark:bg-apple-darkBlue/25 text-apple-blue dark:text-apple-darkBlue text-[12px] font-bold flex items-center justify-center shrink-0">
+        <button type="button" onclick="closeSideDrawer(); if (typeof openMyProfileModal === 'function') openMyProfileModal()"
+          class="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[12px] p-1 -m-1 hover:bg-black/[0.04] dark:hover:bg-white/[0.07] transition">
+          <div id="drawer-user-avatar" class="w-9 h-9 rounded-full overflow-hidden bg-apple-blue/15 dark:bg-apple-darkBlue/25 text-apple-blue dark:text-apple-darkBlue text-[12px] font-bold flex items-center justify-center shrink-0">
             <span id="drawer-user-initials">D</span>
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div id="drawer-user-name" class="text-[13px] font-semibold text-apple-ink dark:text-apple-darkInk truncate">Mahasiswa</div>
             <div id="drawer-user-nim" class="text-[11px] text-apple-muted dark:text-apple-darkMuted truncate">Angkatan 2025</div>
           </div>
-        </div>
+        </button>
         <button type="button" onclick="openSettingsModal()" aria-label="Pengaturan"
           class="w-9 h-9 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.10] text-apple-sub dark:text-apple-darkSub hover:text-apple-ink dark:hover:text-white flex items-center justify-center shrink-0 transition">
           <i class="ph ph-gear text-[20px]"></i>
@@ -908,10 +910,11 @@
     }
   </script>
 
-  <!-- Scripts Dossiq V2 (Urutan: core -> ai -> tugas -> notif) -->
-  <script src="core.js?v=6"></script>
+  <!-- Scripts Dossiq V2 (Urutan: core -> profile -> ai -> tugas -> notif) -->
+  <script src="core.js?v=7"></script>
+  <script src="profile.js?v=1"></script>
   <script src="ai.js?v=6"></script>
-  <script src="tugas.js?v=11"></script>
+  <script src="tugas.js?v=12"></script>
   <script src="notif.js?v=4"></script>
 </body>
 </html>
