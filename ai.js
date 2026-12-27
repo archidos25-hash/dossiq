@@ -1371,20 +1371,39 @@ async function callDossiqAiEndpoint(payload) {
   return data;
 }
 
-async function persistAiMessageRow(conversationId, role, content, sources = [], attachments = []) {
+async function persistAiMessageRow(conversationId, role, content, sources = [], attachments = [], isError = false) {
+  let userId = currentUser?.id || null;
+  if (!userId) {
+    const { data: { session } } = await sb.auth.getSession();
+    userId = session?.user?.id || null;
+  }
+  if (!userId) return null;
+
+  const cleanSources = Array.isArray(sources) ? sources : [];
+  const cleanAttachments = Array.isArray(attachments)
+    ? attachments.map(a => ({ name: a.name, kind: a.kind, size: a.size }))
+    : [];
+
   const fullRow = {
     conversation_id: conversationId,
+    user_id: userId,
     role,
-    content
+    content,
+    sources: cleanSources,
+    web_sources: [],
+    attachments: cleanAttachments,
+    is_error: Boolean(isError)
   };
-  if (sources && sources.length > 0) fullRow.sources = sources;
-  if (attachments && attachments.length > 0) {
-    fullRow.attachments = attachments.map(a => ({ name: a.name, kind: a.kind, size: a.size }));
-  }
 
   let res = await sb.from('ai_messages').insert([fullRow]).select().single();
   if (res.error && /column|schema cache/i.test(res.error.message || '')) {
-    res = await sb.from('ai_messages').insert([{ conversation_id: conversationId, role, content }]).select().single();
+    res = await sb.from('ai_messages').insert([{
+      conversation_id: conversationId,
+      user_id: userId,
+      role,
+      content,
+      sources: cleanSources
+    }]).select().single();
   }
 
   if (res.error) {
