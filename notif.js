@@ -691,7 +691,7 @@ function handleRealtimeGroupChatInsert(row) {
   const sender = row.sender_name || (row.is_ai ? 'Dossiq AI' : 'Teman');
   const rawText = String(row.content ?? row.message ?? row.pesan ?? '').trim();
   const text = (typeof getChatMsgPreviewForNotif === 'function')
-    ? getChatMsgPreviewForNotif(row.msg_type || 'text', rawText, row.media_name, row.poll_data?.question)
+    ? getChatMsgPreviewForNotif(row.msg_type || 'text', rawText, row.media_name, row.poll_data?.question, Boolean(row.view_once))
     : (rawText || 'Pesan baru');
   const title = groupObj?.nama_kelompok ? `Diskusi · ${groupObj.nama_kelompok}` : 'Diskusi Kelompok';
 
