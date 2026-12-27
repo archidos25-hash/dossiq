@@ -401,20 +401,29 @@ function openUserProfileModal(target) {
         }
       </div>
 
-      <div class="flex items-center gap-2.5">
-        ${isMe ? `
-          <button type="button" onclick="closeUserProfileModal(); openEditMyProfileModal()"
-            class="flex-1 py-3 rounded-[14px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white font-semibold text-[14px] flex items-center justify-center gap-1.5 transition">
-            <i class="ph-bold ph-pencil-simple text-[16px]"></i>
-            <span>${currentLang === 'en' ? 'Edit Profile' : 'Edit Profil'}</span>
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-2.5">
+          ${isMe ? `
+            <button type="button" onclick="closeUserProfileModal(); openEditMyProfileModal()"
+              class="flex-1 py-3 rounded-[14px] bg-apple-blue dark:bg-apple-darkBlue hover:bg-apple-blueHover text-white font-semibold text-[14px] flex items-center justify-center gap-1.5 transition">
+              <i class="ph-bold ph-pencil-simple text-[16px]"></i>
+              <span>${currentLang === 'en' ? 'Edit Profile' : 'Edit Profil'}</span>
+            </button>
+          ` : (wa ? `
+            <a href="${escapeHtml(wa)}" target="_blank" rel="noopener"
+              class="flex-1 py-3 rounded-[14px] bg-apple-green hover:bg-[#2DB84E] text-white font-semibold text-[14px] flex items-center justify-center gap-1.5 transition">
+              <i class="ph-fill ph-whatsapp-logo text-[18px]"></i>
+              <span>Chat WhatsApp</span>
+            </a>
+          ` : '')}
+        </div>
+        ${(typeof openBirthdayStoryModal === 'function' && (bday || (typeof isStudentBirthdayToday === 'function' && isStudentBirthdayToday(mhs)))) ? `
+          <button type="button" onclick="closeUserProfileModal(); openBirthdayStoryModal(${Number(mhs.id)})"
+            class="w-full py-2.5 rounded-[14px] bg-gradient-to-r from-[#FF3B30]/12 via-[#E1306C]/12 to-[#833AB4]/12 hover:from-[#FF3B30]/20 hover:to-[#833AB4]/20 text-[#D63660] dark:text-[#FF7EB3] font-semibold text-[13px] flex items-center justify-center gap-1.5 transition">
+            <i class="ph-fill ph-instagram-logo text-[16px]"></i>
+            <span>${currentLang === 'en' ? 'Birthday IG Story Card' : 'Kartu Ulang Tahun (IG Story)'}</span>
           </button>
-        ` : (wa ? `
-          <a href="${escapeHtml(wa)}" target="_blank" rel="noopener"
-            class="flex-1 py-3 rounded-[14px] bg-apple-green hover:bg-[#2DB84E] text-white font-semibold text-[14px] flex items-center justify-center gap-1.5 transition">
-            <i class="ph-fill ph-whatsapp-logo text-[18px]"></i>
-            <span>Chat WhatsApp</span>
-          </a>
-        ` : '')}
+        ` : ''}
       </div>
     `;
   }
